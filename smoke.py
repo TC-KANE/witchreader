@@ -48,8 +48,18 @@ for title in ['El jardín','La luna']:
  t.click('#notes');assert t.locator('aside').count()==2
  t.click('#close');t.click('#back')
 print('PASS')
-t.locator('.card').first.click(button='right');t.get_by_text('Agregar a favoritos',exact=False).click();t.get_by_text('Organizar colecciones').click();t.fill('[placeholder="Nueva colección"]','Ficción');t.fill('[placeholder="Nombre de la saga"]','Noche');t.fill('[placeholder="Orden"]','2');t.get_by_text('Guardar cambios').click()
-t.click('[data-tab=profile]');expect(t.locator('.metrics strong')).to_have_count(4);t.click('[data-tab=all]');t.click('#fav');expect(t.locator('.card')).to_have_count(1);expect(t.locator('#fav')).to_have_attribute('aria-pressed','true');t.click('#fav');expect(t.locator('.card')).to_have_count(2);t.select_option('.shelfBar select','cFicción');expect(t.locator('.card')).to_have_count(1);t.select_option('.shelfBar select','snoche');expect(t.locator('.card')).to_have_count(1);t.select_option('.shelfBar select','');print('PROFILE PASS')
+t.locator('.card').first.click(button='right');t.get_by_text('Agregar a favoritos',exact=False).click();t.get_by_text('Editar saga').click();t.fill('[placeholder="Nombre de la saga"]','Noche');t.fill('[placeholder="Orden"]','2');t.get_by_text('Guardar cambios').click()
+t.click('[data-tab=profile]');expect(t.locator('.metrics strong')).to_have_count(4);t.click('[data-tab=all]');t.click('#fav');expect(t.locator('.card')).to_have_count(1);expect(t.locator('#fav')).to_have_attribute('aria-pressed','true');t.click('#fav');expect(t.locator('.card')).to_have_count(2);
+def shelf_filter(value):
+ t.click('#filter')
+ t.locator('#formats').get_by_text(value,exact=True).click()
+assert not t.locator('.shelfBar').count()
+for name in ['Noche','EPUB','PDF']:
+ shelf_filter(name)
+ expect(t.locator('.card')).to_have_count(1)
+shelf_filter('Todos')
+expect(t.locator('.card')).to_have_count(2)
+print('PROFILE PASS')
 t.click('#help')
 with t.expect_download() as d:t.get_by_text('Exportar anotaciones',exact=False).click()
 d.value.save_as(base+'backup.json')

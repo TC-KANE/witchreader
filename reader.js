@@ -2,10 +2,10 @@ import {journal,grouping,saga} from './journal'
 import {setupScanner} from './scanner'
 import {pageMotion} from './motion'
 import {classify,studyHint} from './classify'
-import {createIcons,Heart,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
+import {createIcons,Heart,ChevronDown,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
 import * as disk from './storage'
 import {pdf,epub,paint} from './formats'
-createIcons({icons:{Heart,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
+createIcons({icons:{Heart,ChevronDown,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
 const $=id=>document.getElementById(id),view=$('viewport'),modal=$('modal'),details=$('details')
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=fn;return b}
@@ -72,7 +72,7 @@ function list(){
   if(section==='study'&&!b.study)continue
   if(section==='current'&&(b.study||!b.started||b.finished))continue
   if(section==='done'&&(b.study||!b.finished))continue
-  if($('filter').value&&$('filter').value!==b.type||!(b.title+' '+b.author).toLowerCase().includes($('query').value.toLowerCase()))continue
+  if(!(b.title+' '+b.author+' '+(b.series||'')).toLowerCase().includes($('query').value.toLowerCase()))continue
   const card=action('',null,'card')
   wireCard(card,b)
   card.setAttribute('aria-label',b.title+' · '+progress(b))
@@ -89,7 +89,7 @@ function list(){
   grid.append(el('p',message,'hint'))
  }
 }
-$('query').oninput=$('filter').onchange=list
+$('query').oninput=list
 function info(b){
  dialog(cover(b),el('h2',b.title),el('p',b.author),el('small',[b.type,b.count+(b.type==='PDF'?' páginas':' páginas de lectura'),b.size+' MB'].join(' · ')),el('div',b.extra),el('small',progress(b)+' · '+b.notes.length+' anotaciones'),action(b.started?'Continuar leyendo':'Leer ahora',()=>openBook(b),'primary'),...(!b.study?[action(b.finished?'Volver a En lectura':'Marcar como terminado',()=>{
  const updated={...b,finished:!b.finished,started:true,time:Date.now()}

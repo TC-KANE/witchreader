@@ -23,7 +23,7 @@ El límite es de 128 MB por archivo. WitchReader comprueba el contenido al impor
 
 ## Durante la lectura
 
-En la versión 1.5.1 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
+En la versión 1.5.2 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
 
 Deslizá el dedo hacia los lados para cambiar de página. Un toque oculta o muestra los controles. En la computadora también podés usar las flechas. Desde la rueda de ajustes podés cambiar el tamaño y elegir un fondo claro, sepia o nocturno.
 
@@ -37,10 +37,10 @@ WitchReader funciona sin cuenta y sin conexión. Cada dispositivo guarda su prop
 
 [Contacto](mailto:contacto@covenantdevs.com) · THE COVENANT
 
-## Mi perfil y colecciones
+## Mi perfil y sagas
 
 La quinta pestaña muestra el tiempo de hoy, de la semana desde el lunes y del año, junto a los libros terminados fuera de Estudio. El tiempo se registra desde esta versión y se pausa al ocultar la app o después de cinco minutos de inactividad.
 
-Mantené presionada una portada o hacé clic derecho para agregarla a Favoritos u organizar sus colecciones. El selector de la biblioteca permite ver una saga por orden de lectura. En nuevas importaciones se consultan los metadatos EPUB 3 y Calibre, además de nombres como «Saga · Tomo 2». Podés editar la saga y el orden en la ficha. El respaldo JSON incluye estas preferencias y las estadísticas. Para restaurarlo, importá primero los mismos libros.
+Mantené presionada una portada o hacé clic derecho para agregarla a Favoritos o editar la saga. En la biblioteca tocá **Todos** para elegir EPUB, PDF o una saga por orden de lectura. Las sagas solo aparecen cuando hay libros asociados. En nuevas importaciones se consultan los metadatos EPUB 3 y Calibre, además de nombres como «Saga · Tomo 2». Podés editar la saga y el orden en la ficha. El respaldo JSON incluye estas preferencias y las estadísticas. Para restaurarlo, importá primero los mismos libros.
 
-Para ver únicamente favoritos, tocá el corazón junto al buscador y al formato. Podés combinarlo con una colección o saga. Volvé a tocarlo para ver todos los libros de la selección.
+Para ver únicamente favoritos, tocá el corazón junto al buscador y al formato. Podés combinarlo con un formato o una saga. Volvé a tocarlo para ver todos los libros de la selección.
