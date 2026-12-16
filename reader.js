@@ -2,10 +2,10 @@ import {journal,grouping,saga} from './journal'
 import {setupScanner} from './scanner'
 import {pageMotion} from './motion'
 import {classify,studyHint} from './classify'
-import {createIcons,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
+import {createIcons,Heart,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
 import * as disk from './storage'
 import {pdf,epub,paint} from './formats'
-createIcons({icons:{UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
+createIcons({icons:{Heart,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
 const $=id=>document.getElementById(id),view=$('viewport'),modal=$('modal'),details=$('details')
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=fn;return b}
@@ -28,7 +28,7 @@ function cover(b){
 const log=journal({el,action,dialog,save,list,books,reading:()=>!!active&&!modal.open,visible:()=>true})
 let section='all'
 for(const tab of document.querySelectorAll('#tabs button'))tab.onclick=()=>{
- log.reset();section=tab.dataset.tab
+ fav.setAttribute('aria-pressed','false');log.reset();section=tab.dataset.tab
  for(const item of document.querySelectorAll('#tabs button'))item.removeAttribute('aria-current')
  tab.setAttribute('aria-current','page')
  $('sectionTitle').textContent=section==='all'?'Mi biblioteca':tab.textContent
@@ -49,23 +49,26 @@ function wireCard(card,b){
  card.onkeydown=e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();inspect()}}
  card.onclick=e=>{if(!modal.open&&(!blocked||e.detail===0))openBook(b)}
 }
+const fav=$('fav')
+fav.onclick=()=>{
+ fav.setAttribute('aria-pressed',String(fav.getAttribute('aria-pressed')!=='true'))
+ list()
+}
 function list(){
  const profile=$('profile')
  profile.hidden=section!=='profile'
  if(!profile.hidden){
   $('empty').hidden=$('shelf').hidden=$('more').hidden=true
-  const open=action('Ver favoritos',()=>{
-   document.querySelector('[data-tab=all]').click()
-   const menu=log.bar.querySelector('select');menu.value='fav';list()
-  })
-  profile.replaceChildren(log.stats(),open)
+  profile.replaceChildren(log.stats())
   return
  }
  const n=books.size||section!=='all'
  
  $('empty').hidden=!!n;$('shelf').hidden=!n;$('more').hidden=!n||section==='current'||section==='done'
  const grid=$('grid');grid.replaceChildren()
+ const onlyFavorites=fav.getAttribute('aria-pressed')==='true'
  for(const b of log.sorted()){
+  if(onlyFavorites&&!b.favorite)continue
   if(section==='study'&&!b.study)continue
   if(section==='current'&&(b.study||!b.started||b.finished))continue
   if(section==='done'&&(b.study||!b.finished))continue
@@ -82,7 +85,7 @@ function list(){
   grid.append(card)
  }
  if(n&&!grid.children.length){
-  const message=$('filter').value||$('query').value?'No hay coincidencias.':section==='done'?'Acá vas a encontrar los libros que termines. También podés mantener presionada una portada para marcarla como terminada.':section==='current'?'Abrí un libro de tu biblioteca para continuar leyéndolo desde acá.':'Agregá material desde esta sección o mantené presionada una portada para incluirla en Estudio.'
+  const message=onlyFavorites?'No hay favoritos con estos filtros. Mantené presionada una portada para marcarla.':$('filter').value||$('query').value?'No hay coincidencias.':section==='done'?'Acá vas a encontrar los libros que termines. También podés mantener presionada una portada para marcarla como terminada.':section==='current'?'Abrí un libro de tu biblioteca para continuar leyéndolo desde acá.':'Agregá material desde esta sección o mantené presionada una portada para incluirla en Estudio.'
   grid.append(el('p',message,'hint'))
  }
 }
@@ -152,7 +155,7 @@ async function openBook(b){
  try{
  const bytes=await disk.read(b.id)
  book=b.type==='PDF'?await pdf(bytes):epub(bytes)
- active=b;b.count=book.count;b.time=Date.now()
+ log.begin();active=b;b.count=book.count;b.time=Date.now()
  if(b.manualType==null&&!b.study){b.study=await classify(book,b.title);b.manualType=false}
  $('home').hidden=true;$('reader').hidden=false;$('title').textContent=b.title
  await show(b.page,b.offset)

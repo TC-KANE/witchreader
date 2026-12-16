@@ -35,7 +35,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
  const tags=items=>[...new Set(items.flatMap(b=>b.groups||[]))].sort((a,b)=>a.localeCompare(b,'es'))
  function sorted(){
   const selected=choices.value,source=all()
-  choices.replaceChildren(new Option('Todas las colecciones',''),new Option('♥ Favoritos','fav'))
+  choices.replaceChildren(new Option('Todas las colecciones',''))
   for(const tag of tags(source))choices.add(new Option(tag,'c'+tag))
   if(!manga){
    const series=new Map()
@@ -45,7 +45,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
   choices.value=selected
   if(choices.selectedIndex<0)choices.selectedIndex=0
   const filter=choices.value
-  return source.filter(b=>!filter||(filter==='fav'?b.favorite:filter.startsWith('c')?b.groups?.includes(filter.slice(1)):b.series?.toLowerCase()===filter.slice(1)))
+  return source.filter(b=>!filter||(filter.startsWith('c')?b.groups?.includes(filter.slice(1)):b.series?.toLowerCase()===filter.slice(1)))
    .sort((a,b)=>filter.startsWith('s')?(a.volume??Infinity)-(b.volume??Infinity)||a.title.localeCompare(b.title,'es',{numeric:true}):b.time-a.time)
  }
  function organize(b){
@@ -89,7 +89,12 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
   for(const [name,value] of [['Hoy',duration(days[day(today)]||0)],['Esta semana',duration(sum(day(start)))],['Este año',duration(sum(today.getFullYear()+'-01-01'))],manga?['Capítulos leídos',items.reduce((n,b)=>n+Object.values(b.history||{}).filter(h=>h.done).length,0)]:['Libros terminados',items.filter(b=>!b.study&&b.finished).length]]){
    const tile=el('div');tile.append(el('small',name),el('strong',String(value)));metrics.append(tile)
   }
-  box.append(el('h2','Tiempo de lectura'),metrics,el('p','Desde esta actualización · La semana empieza el lunes. El contador se pausa tras 5 minutos sin actividad.'))
+  box.append(el('h2','Resumen de lectura'),metrics)
+ const heading=el('div','','weekHeader'),end=new Date(start)
+ end.setDate(start.getDate()+6)
+ const short=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short'})
+ heading.append(el('h2','Esta semana'),el('small',short(start)+' – '+short(end)))
+ box.append(heading)
   const weekly=el('div','','weekly'),values=[]
   for(let i=0;i<7;i++){
    const d=new Date(start);d.setDate(start.getDate()+i);values.push(days[day(d)]||0)
@@ -97,10 +102,12 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
   values.forEach((v,i)=>{
    const cell=el('div'),col=el('i')
    col.style.height=3+64*v/Math.max(1,...values)+'px'
-   cell.append(col,el('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]))
+   if(i===(today.getDay()+6)%7)cell.className='today'
+   if(!v)col.className='zero'
+   cell.append(el('span',v?(v>=3600?(v/3600).toFixed(1)+' h':duration(v)):'–'),col,el('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]))
    cell.title=duration(v);cell.setAttribute('aria-label',cell.textContent+' '+cell.title);weekly.append(cell)
   })
-  box.append(weekly)
+  box.append(weekly,el('p','El tiempo se registra mientras leés. El contador se pausa después de 5 minutos sin actividad.'))
   return box
  }
  function merge(data){
@@ -108,5 +115,5 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
   for(const [d,v] of Object.entries(data||{}))if(/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isInteger(v)&&v>=0&&v<=90000)next[d]=Math.max(next[d]||0,v)
   localStorage.setItem(key,JSON.stringify(next));Object.assign(days,next)
  }
- return {bar,sorted,stats,organize,days,merge,tick,reset:()=>{choices.value=''}}
+ return {bar,sorted,stats,organize,days,merge,tick,begin:()=>{last=touch=Date.now()},reset:()=>{choices.value=''}}
 }
