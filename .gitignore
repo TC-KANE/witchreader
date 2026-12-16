@@ -9,3 +9,7 @@ dist/
 *.p12
 *.pass
 *.pem
+desktop/WitchReader.html
+desktop/notices.txt
+*.exe
+*.syso

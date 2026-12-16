@@ -6,7 +6,7 @@ import purify from 'dompurify'
 export async function pdf(bytes){
  const doc=await getDocument({data:bytes,isEvalSupported:false,useSystemFonts:true,useWasm:false}).promise
  const {info,metadata}=await doc.getMetadata()
- return {doc,count:doc.numPages,title:info.Title||metadata?.get('dc:title'),author:info.Author,extra:info.Subject}
+ return {doc,count:doc.numPages,title:info.Title||metadata?.get('dc:title'),author:info.Author,subject:info.Keywords,extra:info.Subject}
 }
 export async function paint(doc,num,width,preview=false){
  const page=await doc.getPage(num),base=page.getViewport({scale:1})
@@ -75,5 +75,5 @@ export function epub(bytes){
   }
  }
  if(!pages.length)throw Error('empty')
- return {files,pages,count:pages.length,title:val('title'),author:val('creator'),extra:[val('publisher'),val('language'),val('date')?.slice(0,4)].filter(Boolean).join(' · '),cover:files[cover]}
+ return {files,pages,count:pages.length,title:val('title'),author:val('creator'),subject:val('subject'),extra:[val('publisher'),val('language'),val('date')?.slice(0,4)].filter(Boolean).join(' · '),cover:files[cover]}
 }

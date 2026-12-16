@@ -1,4 +1,4 @@
-name: WitchReader APK
+name: WitchReader · Android y Windows
 on:
   workflow_dispatch:
     inputs:
@@ -43,6 +43,11 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run apk
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - run: bash desktop/build.sh
       - name: Verificar y preparar la APK de distribución
         id: sign
         if: github.ref == 'refs/heads/main'
@@ -76,38 +81,56 @@ jobs:
           name: ${{ steps.sign.outputs.signed == 'true' && 'WitchReader' || 'WitchReader-debug' }}
           path: |
             WitchReader.apk
-            dist/WitchReader.html
-            dist/licenses.txt
-  release:
+            WitchReader.exe
+  windows:
     needs: build
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.build.outputs.signed == 'true' && 'WitchReader' || 'WitchReader-debug' }}
+      - name: Verificar inicio de WitchReader
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "$PWD\WitchReader.exe" -PassThru
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "WitchReader no pudo iniciarse" }
+              if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -eq "WitchReader") {
+                $page = Invoke-WebRequest -Uri 'http://127.0.0.1:47861/' -TimeoutSec 5
+                if ($page.Content -notmatch 'Mi biblioteca') { throw "Falta la biblioteca" }
+                Start-Sleep -Seconds 3
+                $app.Refresh()
+                if (!$app.HasExited -and $app.Responding) { exit 0 }
+              }
+            }
+            throw "Sin ventana de lectura"
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+  release:
+    needs: [build, windows]
     if: needs.build.outputs.signed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
           name: WitchReader
-      - name: Publicar APK sin reemplazar versiones existentes
+      - name: Publicar las dos descargas juntas
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.WR_RELEASE_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
+          GH_REPO: TC-KANE/witchreader-downloads
         run: |
           set -euo pipefail
+          test -s WitchReader.apk
+          test -s WitchReader.exe
+          test -n "$GH_TOKEN"
           tag="v$VERSION"
-          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Ya existe $tag"
-            exit 0
-          fi
-          sha256sum WitchReader.apk > WitchReader.apk.sha256
-          cat > notes.md <<'NOTES'
-          **Android 8 o posterior** · Descargá **WitchReader.apk** en Assets. Usá Android System WebView actualizado.
-
-          Lector local de PDF y EPUB con el libro carmesí de WitchUI. Incluye temas claro, sepia y nocturno, notas, citas, búsqueda y marcadores.
-
-          **Si venís de una versión de prueba anterior a la 1.1.1**, exportá primero tus anotaciones y progreso desde Ayuda y conservá los PDF y EPUB originales. La firma cambió. Si Android exige desinstalar la versión anterior, hacelo solo después de guardar la copia. Instalá la nueva versión, agregá los mismos libros y restaurá el JSON desde Ayuda.
-
-          Firma de distribución de THE COVENANT. Huella SHA-256 del certificado
-          `d048fa4499a94e2780d6ed1204aff6bdb46ef2a4e72ea60f8dd8be55e7b42b0b`
-          NOTES
-          gh release create "$tag" WitchReader.apk WitchReader.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WitchReader $VERSION" --notes-file notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" WitchReader.apk WitchReader.exe --draft --title "WitchReader $VERSION · Android y Windows" --notes "Elegí WitchReader.apk para Android o WitchReader.exe para Windows de 64 bits. [Guía de lectura](https://github.com/TC-KANE/witchreader-downloads#readme)"
+          gh release view "$tag" --json assets --jq '.assets[].name' | sort | diff - <(printf 'WitchReader.apk\nWitchReader.exe\n')
+          gh release edit "$tag" --draft=false --latest
