@@ -9,15 +9,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Preparar Android 35
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - run: npm ci
       - name: Preparar firma opcional
         env:
@@ -30,9 +34,10 @@ jobs:
       - run: npm run apk
         env:
           WR_PASS: ${{ secrets.WR_PASS }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: WitchReader
           path: |
             WitchReader.apk
             dist/WitchReader.html
+            dist/licenses.txt
