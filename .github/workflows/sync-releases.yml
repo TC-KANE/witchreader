@@ -1,0 +1,69 @@
+name: Sincronizar descargas de WitchReader
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_run:
+    workflows: ['WitchReader · Android y Windows']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+concurrency:
+  group: witchreader-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'TC-KANE/witchreader' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: TC-KANE/witchreader
+      SOURCE: TC-KANE/witchreader-downloads
+    steps:
+      - name: Verificar y sincronizar la última versión estable
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$SOURCE/releases/latest" > source.json
+          tag=$(jq -er '.tag_name' source.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          manifest() {
+            jq -er '[.assets[] | select(.name=="WitchReader.apk" or .name=="WitchReader.exe")] |
+              if length==2 and (map(.name)|unique|length)==2 and all(.[]; .state=="uploaded" and (.digest|test("^sha256:[a-f0-9]{64}$")))
+              then sort_by(.name)[] | "\(.digest[7:])  \(.name)" else error("Descargas incompletas") end' "$1"
+          }
+          manifest source.json > expected
+          gh api "repos/$GH_REPO/releases/latest" > current.json
+          current=$(jq -er '.tag_name' current.json)
+          if [[ "$current" == "$tag" ]]; then
+            manifest current.json > actual
+            diff -u expected actual
+            echo "Ambos repositorios publican los mismos archivos de $tag."
+            exit 0
+          fi
+          [[ "$current" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(printf '%s\n' "$current" "$tag" | sort -V | tail -1)" == "$tag" ]] || exit 0
+          version=$(gh api "repos/$GH_REPO/contents/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -er .version)
+          [[ "v$version" == "$tag" ]] || { echo "::error::La versión de main no coincide con $tag"; exit 1; }
+          gh release download "$tag" -R "$SOURCE" -p WitchReader.apk -p WitchReader.exe
+          sha256sum -c expected
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs WitchReader.apk > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d048fa4499a94e2780d6ed1204aff6bdb46ef2a4e72ea60f8dd8be55e7b42b0b' cert.txt
+          "$tools/aapt" dump badging WitchReader.apk > badging.txt
+          grep -F "package: name='com.covenantdevs.witchreader'" badging.txt | grep -F "versionName='$version'"
+          if ! gh release view "$tag" --json isDraft >/dev/null 2>&1; then
+            gh release create "$tag" WitchReader.apk WitchReader.exe --draft --target "$GITHUB_SHA" --title "WitchReader $version" --notes "Descargá WitchReader.apk para Android o WitchReader.exe para Windows x64. [Novedades](https://github.com/$SOURCE/releases/tag/$tag)"
+          fi
+          gh api "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" '.[] | select(.tag_name==$tag and .prerelease==false)' > candidate.json
+          manifest candidate.json > actual
+          diff -u expected actual
+          [[ "$(gh api "repos/$SOURCE/releases/latest" --jq .tag_name)" == "$tag" ]]
+          gh release edit "$tag" --draft=false --latest
+          gh api "repos/$GH_REPO/releases/latest" > published.json
+          [[ "$(jq -r .tag_name published.json)" == "$tag" ]]
+          manifest published.json > actual
+          diff -u expected actual
