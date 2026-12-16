@@ -117,10 +117,6 @@ article pre{white-space:pre-wrap}
 :root:not([data-mode=night]) footer{color:var(--muted)}
 .cover,#toast{color:white}
 #bookmark[aria-pressed=true] svg{fill:var(--pink);color:var(--pink)}
-#exitFocus{display:none}
-#reader.focus{grid-template-rows:1fr}
-#reader.focus header,#reader.focus nav{display:none}
-#reader.focus #exitFocus{display:flex;position:fixed;right:8px;bottom:12px;z-index:2;opacity:.55}
 #details .choice button{margin:0;flex:1;padding:8px;font-size:12px}
 #details button[aria-pressed=true]{background:#9d203c;color:#fff;border-color:#ce4966}
 #details h3{font-size:13px;margin:22px 0 10px;text-align:left}
@@ -155,8 +151,7 @@ nav{min-height:62px}
 .readingLine span{height:100%;display:block;background:var(--accent)}
 .readingLine em{margin:0}
 .hint{grid-column:1/-1;text-align:center;width:min(420px,96%);margin-top:8vh}
-#reader{grid-template-rows:auto minmax(0,1fr) auto auto;background:var(--reading);overflow:hidden}
-#reader.focus{grid-template-rows:minmax(0,1fr) auto}
+#reader{grid-template-rows:minmax(0,1fr) auto;background:var(--reading);overflow:hidden}
 #reader nav{border:0;min-height:42px;gap:8px;font-size:12px;background:var(--reading);color:var(--muted);padding:3px}
 #reader nav button,#reader header button{background:transparent;border-color:transparent}
 #reader nav button{min-height:40px;min-width:44px}
@@ -168,9 +163,8 @@ nav{min-height:62px}
 #meter progress{display:block;position:static;appearance:none;flex:1;min-width:0;height:3px;border-radius:4px;overflow:hidden}
 #meter progress::-webkit-progress-bar{background:var(--border)}
 #meter #pct{font-size:11px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
-.turn{position:fixed;overflow:hidden;z-index:2;pointer-events:none;background:var(--reading);box-shadow:0 0 18px #0005}
 #viewport{min-width:0;overflow-anchor:none}
-#viewport article{padding-bottom:10vh}
+.sheet article{padding-bottom:10vh}
 #viewport canvas{-webkit-user-select:none}
 #details .choice b{min-width:68px}
 #details #minus,#details #plus{font-size:20px}
@@ -186,3 +180,30 @@ nav{min-height:62px}
 @media(max-width:385px){#tabs button{font-size:11px}#filter{flex-basis:106px;min-width:106px}.search input{font-size:12px}.row h1{font-size:22px}.row .primary{font-size:12px;padding:0 9px}.bar strong{font-size:16px}.bar strong svg{width:31px;margin-right:5px}}
 @media(max-width:430px){#tabs button{font-size:clamp(10px,2.85vw,12px);padding:2px;white-space:nowrap}}
 .card .studyFlag{position:absolute;left:6px;bottom:6px;font-size:10px;color:#fff;background:#49111cf2;padding:4px 8px;border-radius:5px;letter-spacing:.2px}
+
+/* The menu never resizes the page or the progress strip. */
+#reader{position:relative;isolation:isolate;--top:61px;--bottom:46px;--meter:calc(24px + env(safe-area-inset-bottom))}
+#meter{height:var(--meter);z-index:4}
+#stage{position:relative;overflow:hidden;isolation:isolate;grid-row:1;min-height:0;min-width:0}
+#viewport,.sheet{position:absolute;inset:0;padding:var(--top) 0 var(--bottom);background:var(--reading);color:var(--letters);scroll-padding:var(--top) 0 var(--bottom)}
+#viewport{touch-action:pan-y pinch-zoom}
+#viewport.pan{touch-action:auto}
+.sheet{overflow:hidden;pointer-events:none;user-select:none}
+:is(.sheet,#viewport) article{padding-bottom:10vh}
+#stage .leaf{z-index:2;box-shadow:5px 0 20px #0003,1px 0 3px #0003}
+#stage .under{z-index:1}
+#stage .leaf,#stage .under{will-change:transform}
+#reader>header,#reader>nav{
+ position:absolute;left:0;right:0;z-index:4;
+ transition:opacity 165ms ease-out,transform 225ms cubic-bezier(.2,.75,.25,1),visibility 0s;
+ transform:translate3d(0,0,0);opacity:1;visibility:visible
+}
+#reader>header{top:0;height:var(--top);--leave:-72%}
+#reader>nav{bottom:var(--meter);height:var(--bottom);--leave:72%}
+#reader.focus>header,#reader.focus>nav{
+ pointer-events:none;visibility:hidden;opacity:0;transform:translate3d(0,var(--leave),0);
+ transition:opacity 155ms ease-in-out,transform 190ms cubic-bezier(.4,0,.6,1),visibility 0s 190ms
+}
+@media(prefers-reduced-motion:reduce){
+ #reader>header,#reader>nav,#reader.focus>header,#reader.focus>nav{transition:none}
+}

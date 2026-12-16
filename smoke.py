@@ -53,7 +53,7 @@ for title in ['El jardín','La luna']:
  if title=='El jardín':assert 'invert' in t.locator('#viewport canvas').evaluate('(c)=>getComputedStyle(c).filter')
  t.click('#find');t.fill('form input','prueba');t.click('form button');t.locator('.result').first.click()
  expect(t.locator('#pos')).to_have_value('1')
- t.click('#bookmark');t.tap('#viewport');assert t.is_visible('#meter') and not t.is_visible('#back');t.tap('#viewport');assert t.is_visible('#back')
+ t.click('#bookmark');t.tap('#viewport');expect(t.locator('#back')).to_be_hidden();assert t.is_visible('#meter');t.tap('#viewport');expect(t.locator('#back')).to_be_visible()
  t.reload();t.locator('.card').filter(has_text=title).click()
  t.wait_for_selector('#bookmark[aria-pressed="true"]')
  t.click('#notes');t.fill('#details input','marcador');assert t.locator('aside:visible').count()==1
@@ -101,3 +101,51 @@ t.locator('.card').filter(has_text='anatomía').click(delay=640)
 t.get_by_text('Mover a Libros',exact=True).click()
 t.reload();t.click('[data-tab=study]');expect(t.locator('.card')).to_have_count(1)
 print('CLASSIFICATION PASS')
+
+# A partly turned page must track the finger without committing a new location.
+def touch(kind,x=0,y=380):
+ cdp.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':[] if kind in ('End','Cancel') else [{'x':x,'y':y}]})
+def pause_turn():
+ touch('Start',330)
+ touch('Move',288)
+ touch('Move',168)
+ t.wait_for_selector('.sheet')
+ assert -184<t.locator('#viewport').bounding_box()['x']<-135
+def still():
+ return t.locator('#viewport').evaluate('(v)=>[v.scrollTop,v.firstElementChild.getBoundingClientRect().y,v.clientHeight]')
+t.click('[data-tab=all]')
+for title in ['El jardín','La luna']:
+ t.locator('.card').filter(has_text=title).tap()
+ t.wait_for_selector('#viewport > *')
+ t.wait_for_timeout(310)
+ pause_turn()
+ if title=='La luna':
+  assert t.locator('#viewport article').evaluate('(e)=>getComputedStyle(e).lineHeight')==t.locator('.sheet article').evaluate('(e)=>getComputedStyle(e).lineHeight')
+ touch('Move',321);touch('End')
+ t.wait_for_timeout(400)
+ expect(t.locator('#pos')).to_have_value('1')
+ assert not t.locator('.sheet').count()
+ pause_turn();touch('Cancel');t.wait_for_timeout(400)
+ assert not t.locator('.leaf,.under,.sheet').count()
+ assert t.input_value('#pos')=='1'
+ t.set_viewport_size({'width':390,'height':450});t.wait_for_timeout(400)
+ t.locator('#viewport').evaluate('(e)=>e.scrollTop=110')
+ t.wait_for_timeout(100)
+ before=still()
+ t.tap('#viewport');t.wait_for_timeout(70)
+ assert still()==before
+ expect(t.locator('#back')).to_be_hidden()
+ assert still()==before and t.is_visible('#pct')
+ t.tap('#viewport');t.wait_for_timeout(250)
+ assert still()==before
+ t.tap('#viewport');t.tap('#viewport');t.wait_for_timeout(250)
+ assert still()==before and t.is_visible('#back')
+ t.emulate_media(reduced_motion='reduce')
+ t.tap('#viewport');assert not t.is_visible('#back')
+ t.tap('#viewport');t.click('#next')
+ expect(t.locator('#pos')).to_have_value('2')
+ assert not t.locator('.sheet').count()
+ t.emulate_media(reduced_motion='no-preference')
+ t.click('#prev');expect(t.locator('#pos')).to_have_value('1')
+ t.click('#back');t.set_viewport_size({'width':390,'height':844})
+print('MOTION PASS')

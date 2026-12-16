@@ -1,3 +1,4 @@
+import {pageMotion} from './motion'
 import {classify,studyHint} from './classify'
 import {createIcons,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
 import * as disk from './storage'
@@ -12,7 +13,7 @@ function dialog(...children){details.replaceChildren(...children);if(!modal.open
 $('close').onclick=()=>modal.close()
 $('help').onclick=()=>dialog(el('h2','Cómo leer'),action('Exportar anotaciones y progreso',backup),action('Restaurar copia',()=>document.getElementById('restore').click()),el('p','Elegí archivos PDF o EPUB sin protección. Tocá una portada para leer. Mantenela presionada para ver la ficha y añadir el libro a Estudio. Estudio reúne los manuales y apuntes detectados en el dispositivo. Podés corregir la categoría desde la ficha. Al avanzar hasta la última página, el libro pasa a Terminados. También podés marcarlo a mano desde su ficha.'),el('p','Seleccioná texto para guardar una cita. El cuaderno reúne tus citas y notas. En un PDF escaneado sin texto podés escribir notas.'),el('p','La lupa busca palabras en todo el libro. El marcador guarda la página en el cuaderno. Deslizá hacia los lados para cambiar de página. Tocá el texto para ocultar o mostrar los controles. Usá la rueda para cambiar el tamaño y el tema.'),el('p','Cada perfil del dispositivo guarda su biblioteca. Borrar los datos de la aplicación o desinstalarla elimina las copias y anotaciones. Los originales quedan intactos.'))
 const books=new Map(),covers=new Map()
-let active,book,epoch=0,urls=[],busy=false,available=true
+let active,book,epoch=0,busy=false,available=true
 const key=b=>'witchreader:'+b.id
 function save(b){try{localStorage.setItem(key(b),JSON.stringify(b));return true}catch{toast('No se pudo guardar. Revisá el espacio disponible.');return false}}
 const pct=b=>b.finished?100:b.started?Math.min(99,Math.max(1,Math.round(b.page*100/b.count))):0
@@ -143,57 +144,97 @@ async function openBook(b){
  }catch(e){console.warn(e);toast('No se pudo recuperar la copia local.')}
  finally{busy=false}
 }
-function clearUrls(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
-let rendering=false
-async function show(page,offset=0,direction=0){
- const b=active;if(!b)return
- page=Math.max(1,Math.min(b.count,Math.round(page)||1))
- const token=++epoch
- rendering=true;$('cite').hidden=true
- try{
- let content
- if(book.doc)content=await paint(book.doc,page,Math.floor(Math.min(1050,view.clientWidth)*b.zoom))
- else{
- const {part}=book.pages[page-1];content=part.cloneNode(true);content.style.fontSize=20*b.zoom+'px'
- clearUrls()
+const motion=pageMotion(view)
+const cache=new Map()
+let rendering=false,warmTimer,queued=0
+function discard(key){
+ const entry=cache.get(key)
+ if(!entry)return
+ cache.delete(key)
+ for(const url of entry.urls)URL.revokeObjectURL(url)
+}
+function clearPages(){
+ clearTimeout(warmTimer);gesture=null;queued=0;motion.cancel()
+ for(const key of cache.keys())discard(key)
+}
+async function renderPage(source,page,zoom,width,urls){
+ if(source.doc)return paint(source.doc,page,Math.floor(Math.min(1050,width)*zoom))
+ const content=source.pages[page-1].part.cloneNode(true)
+ content.style.fontSize=20*zoom+'px'
  for(const img of content.querySelectorAll('img')){
-  const bytes=book.files[img.dataset.path];if(!bytes)continue
+  const bytes=source.files[img.dataset.path];if(!bytes)continue
   img.src=URL.createObjectURL(new Blob([bytes]));urls.push(img.src)
  }
  for(const a of content.querySelectorAll('a')){
-  const target=book.pages.findIndex(p=>p.path===a.dataset.ref)
+  const target=source.pages.findIndex(p=>p.path===a.dataset.ref)
   if(target>=0)a.onclick=()=>show(target+1)
  }
  await Promise.all([...content.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})))
+ return content
+}
+function prepare(page){
+ const width=view.clientWidth,zoom=active.zoom
+ const key=page+'/'+width+'/'+zoom
+ let entry=cache.get(key)
+ if(!entry){
+  entry={page,width,zoom,urls:[]}
+  cache.set(key,entry)
+  entry.ready=renderPage(book,page,zoom,width,entry.urls).catch(e=>{
+   if(cache.get(key)===entry)discard(key)
+   throw e
+  })
  }
+ return entry.ready
+}
+function warmPages(b,direction){
+ clearTimeout(warmTimer)
+ const width=view.clientWidth,zoom=b.zoom
+ // Bound the number of decoded canvases on high-DPI devices.
+ const large=book.doc&&width*zoom*Math.min(devicePixelRatio,2)>1650
+ for(const [key,entry] of cache){
+  if(entry.width!==width||entry.zoom!==zoom||Math.abs(entry.page-b.page)>(large?0:1))discard(key)
+ }
+ const next=b.page+(direction||1)
+ if(!large&&next>0&&next<=b.count)warmTimer=setTimeout(()=>{
+  if(active===b&&!rendering&&!document.hidden)prepare(next).catch(()=>{})
+ },125)
+}
+async function show(page,offset=0,direction=0,speed=0){
+ const b=active;if(!b)return
+ page=Math.max(1,Math.min(b.count,Math.round(page)||1))
+ if(!direction){motion.cancel();gesture=null;queued=0}
+ const token=++epoch
+ rendering=true;$('cite').hidden=true
+ try{
+ const content=await prepare(page)
+ if(epoch!==token)return
+ if(direction)await motion.finish(direction,content,speed)
  if(epoch!==token)return
  if(CSS.highlights)CSS.highlights.delete('found')
- const old=view.firstElementChild
- const animate=old&&direction&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- if(animate){
-  const layer=el('div','','turn')
-  const rect=view.getBoundingClientRect()
-  Object.assign(layer.style,{top:rect.top+'px',left:rect.left+'px',width:rect.width+'px',height:rect.height+'px'})
-  const left=view.scrollLeft,top=view.scrollTop
-  layer.append(old);$('reader').append(layer);layer.scrollTo(left,top)
-  const movement=layer.animate([{transform:'translateX(0)'},{transform:'translateX('+(-direction*102)+'%)'}],{duration:185,easing:'cubic-bezier(.22,.7,.3,1)'})
-  movement.onfinish=movement.oncancel=()=>layer.remove()
-  content.animate([{transform:'translateX('+(direction*12)+'%)',opacity:.72},{transform:'translateX(0)',opacity:1}],{duration:185,easing:'ease-out'})
- }
  if(page===b.count&&direction===1&&b.page<page)b.finished=true
  view.replaceChildren(content);b.page=page;b.started=true;b.offset=offset
- view.scrollTo(0,offset*(view.scrollHeight-view.clientHeight));view.focus({preventScroll:true})
+ view.scrollTo(0,offset*(view.scrollHeight-view.clientHeight))
+ view.classList.toggle('pan',view.scrollWidth>view.clientWidth+2)
+ if(!modal.open)view.focus({preventScroll:true})
  $('unit').textContent='Pág.';$('pos').value=page;$('pos').max=b.count;$('total').textContent='de '+b.count
  $('pct').textContent=pct(b)+'%';$('progress').value=pct(b)
  $('prev').disabled=page===1;$('next').disabled=page===b.count
- save(b);highlight();updateBookmark()
- }catch(e){console.warn(e);toast('Error al mostrar la página.')}
- finally{if(epoch===token)rendering=false}
+ save(b);highlight();updateBookmark();warmPages(b,direction)
+ }catch(e){if(epoch===token){motion.cancel();console.warn(e);toast('Error al mostrar la página.')}}
+ finally{
+  if(epoch===token){
+   rendering=false
+   const next=queued;queued=0
+   if(next)turn(next)
+  }
+ }
 }
 view.onscroll=()=>{if(active&&!rendering){active.offset=view.scrollTop/Math.max(1,view.scrollHeight-view.clientHeight);save(active)}}
-function turn(dir){
- if(!active||rendering||modal.open||active.page+dir<1||active.page+dir>active.count)return
- show(active.page+dir,0,dir)
+function turn(dir,speed=0){
+ if(!active||modal.open)return
+ if(rendering){queued=dir;return}
+ if(active.page+dir<1||active.page+dir>active.count)return
+ show(active.page+dir,0,dir,speed)
 }
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1)
 $('pos').onchange=e=>show(+e.target.value)
@@ -203,7 +244,7 @@ function back(){
  if(modal.open){modal.close();return true}
  if(!active)return false
  if($('reader').classList.contains('focus')){toggleFocus();return true}
- ++epoch;rendering=false;clearUrls();book?.doc?.destroy();active=book=null;view.replaceChildren()
+ ++epoch;rendering=false;clearPages();book?.doc?.destroy();active=book=null;view.replaceChildren()
  $('reader').hidden=$('cite').hidden=true;$('home').hidden=false;list();return true
 }
 window.readerBack=back;$('back').onclick=back
@@ -363,8 +404,8 @@ $('restore').onchange=async e=>{
 const prefs={mode:'night',font:'serif',leading:1.8,original:false,...JSON.parse(localStorage.getItem('wr-options')||'{}')}
 function applyPrefs(){
  document.documentElement.dataset.mode=prefs.mode
- view.style.setProperty('--face',prefs.font==='serif'?'Lora,Georgia,serif':'system-ui,sans-serif')
- view.style.setProperty('--leading',prefs.leading)
+ $('stage').style.setProperty('--face',prefs.font==='serif'?'Lora,Georgia,serif':'system-ui,sans-serif')
+ $('stage').style.setProperty('--leading',prefs.leading)
  $('reader').classList.toggle('original',prefs.original)
 }
 applyPrefs()
@@ -421,9 +462,8 @@ $('bookmark').onclick=()=>{
  updateBookmark()
 }
 function toggleFocus(){
- const offset=active.offset
- $('reader').classList.toggle('focus')
- view.scrollTop=offset*(view.scrollHeight-view.clientHeight)
+ const hide=$('reader').classList.toggle('focus')
+ for(const bar of $('reader').querySelectorAll('header,nav'))bar.inert=hide
  view.focus({preventScroll:true})
 }
 
@@ -432,22 +472,50 @@ function advance(){
  else turn(1)
 }
 let gesture,ignoreClick=0
+function stopDrag(){
+ if(gesture?.dir)motion.rollback()
+ gesture=null
+}
 view.addEventListener('touchstart',e=>{
+ stopDrag()
+ ignoreClick=0
  const t=e.touches[0]
- gesture=e.touches.length===1&&getSelection().isCollapsed&&!modal.open?
-  {x:t.clientX,y:t.clientY,at:performance.now(),left:view.scrollLeft,max:view.scrollWidth-view.clientWidth}:null
+ if(e.touches.length!==1||!getSelection().isCollapsed||modal.open||rendering||!active)return
+ gesture={x:t.clientX,y:t.clientY,at:performance.now(),left:view.scrollLeft,max:view.scrollWidth-view.clientWidth,width:view.clientWidth}
 },{passive:true})
-view.addEventListener('touchcancel',()=>gesture=null)
-view.addEventListener('touchend',e=>{
- const start=gesture;gesture=null
- if(!start||!getSelection().isCollapsed||e.touches.length)return
- const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y
- if(Math.abs(dx)<Math.min(55,view.clientWidth*.14)||Math.abs(dx)<Math.abs(dy)*1.65||performance.now()-start.at>850)return
- // Let a magnified PDF pan before turning at its outer edge.
- if(dx<0?start.left<start.max-2:start.left>2)return
+view.addEventListener('touchcancel',stopDrag)
+view.addEventListener('touchmove',e=>{
+ const g=gesture
+ if(!g)return
+ if(e.touches.length!==1||!getSelection().isCollapsed||rendering||modal.open)return stopDrag()
+ const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y
+ if(!g.dir){
+  if(Math.max(Math.abs(dx),Math.abs(dy))<9)return
+  if(Math.abs(dx)<Math.abs(dy)*1.4||(dx<0?g.left<g.max-2:g.left>2))return stopDrag()
+  const dir=dx<0?1:-1
+  if(active.page+dir<1||active.page+dir>active.count)return stopDrag()
+  g.dir=dir
+  prepare(active.page+dir).then(content=>{
+   if(gesture===g){g.content=content;motion.drag(dir,content,g.fraction)}
+  }).catch(()=>{if(gesture===g)stopDrag()})
+ }
  if(e.cancelable)e.preventDefault()
- ignoreClick=performance.now()+370
- turn(dx<0?1:-1)
+ g.fraction=Math.max(0,-dx*g.dir/g.width)
+ if(g.content)motion.drag(g.dir,g.content,g.fraction)
+},{passive:false})
+view.addEventListener('touchend',e=>{
+ const g=gesture
+ if(!g||!getSelection().isCollapsed||e.touches.length||modal.open||rendering)return stopDrag()
+ const t=e.changedTouches[0],dx=t.clientX-g.x,dy=t.clientY-g.y
+ const dir=g.dir||(dx<0?1:-1),distance=-dx*dir
+ if(!g.dir&&(Math.abs(dx)<Math.abs(dy)*1.5||(dir===1?g.left<g.max-2:g.left>2)))return stopDrag()
+ if(!g.dir&&Math.abs(dx)<12)return stopDrag()
+ if(e.cancelable)e.preventDefault()
+ ignoreClick=performance.now()+350
+ const speed=distance/Math.max(1,performance.now()-g.at)
+ if(distance>=Math.min(94,g.width*.22)||(distance>32&&speed>.4)){
+  gesture=null;turn(dir,speed)
+ }else stopDrag()
 },{passive:false})
 view.addEventListener('click',e=>{
  if(performance.now()<ignoreClick||!active||!getSelection().isCollapsed||e.target.closest('a')||!$('cite').hidden)return
