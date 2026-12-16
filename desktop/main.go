@@ -3,14 +3,18 @@
 package main
 
 import (
+	"crypto/rand"
 	_ "embed"
+	"encoding/hex"
 	webview "github.com/jchv/go-webview2"
 	"golang.org/x/sys/windows"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -26,6 +30,36 @@ func alert(text string) {
 	windows.MessageBox(0, message, title, 0x30)
 }
 
+func sources() []string {
+	var roots []string
+	mask, _ := windows.GetLogicalDrives()
+	for i := 0; i < 26; i++ {
+		if mask&(1<<i) == 0 {
+			continue
+		}
+		root := string(rune('A'+i)) + ":\\"
+		drive, _ := windows.UTF16PtrFromString(root)
+		kind := windows.GetDriveType(drive)
+		if kind == 2 || kind == 3 {
+			roots = append(roots, root)
+		}
+	}
+	return roots
+}
+func exclude(path string, d fs.DirEntry) bool {
+	if d.IsDir() {
+		switch strings.ToLower(d.Name()) {
+		case "windows", "program files", "program files (x86)", "programdata", "appdata", "$recycle.bin", "system volume information", "node_modules":
+			return true
+		}
+	}
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return true
+	}
+	a, err := windows.GetFileAttributes(p)
+	return err != nil || a&(windows.FILE_ATTRIBUTE_REPARSE_POINT|windows.FILE_ATTRIBUTE_SYSTEM|windows.FILE_ATTRIBUTE_HIDDEN|windows.FILE_ATTRIBUTE_OFFLINE) != 0
+}
 func main() {
 	runtime.LockOSThread()
 	root := os.Getenv("LOCALAPPDATA")
@@ -40,14 +74,28 @@ func main() {
 		return
 	}
 	defer ln.Close()
+	var key [32]byte
+	if _, err := rand.Read(key[:]); err != nil {
+		return
+	}
+	secret := hex.EncodeToString(key[:])
+	library := &catalog{roots: sources, exclude: exclude}
 	server := http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != address || r.Method != "GET" {
+		if r.Host != address {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if strings.HasPrefix(r.URL.Path, "/scan/") {
+			library.serve(w, r, secret)
+			return
+		}
+		if r.Method != "GET" {
+			http.NotFound(w, r)
+			return
+		}
 		switch r.URL.Path {
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -68,6 +116,7 @@ func main() {
 	}
 	defer win.Destroy()
 	win.SetSize(340, 420, webview.HintMin)
+	win.Init("if(window===top && location.origin==='http://" + address + "'){window.readerScanKey='" + secret + "'}")
 	win.Navigate("http://" + address + "/")
 	win.Run()
 }

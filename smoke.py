@@ -23,8 +23,19 @@ with ZipFile(base+'sample.epub','w') as z:
  z.writestr('OPS/main.opf','<package><metadata><title>La luna</title><creator>Mona</creator></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>')
  for n in 'ab':z.writestr('OPS/'+n+'.xhtml','<html><body><h1>Capítulo '+n+'</h1><p>Una prueba de lectura y anotación.</p></body></html>')
 t.set_default_timeout(3500)
+def choose(paths):
+ t.locator('.add:visible').first.click()
+ t.set_input_files('#files',paths)
+ t.click('#scanAll')
+ t.click('#scanImport')
+ expect(t.locator('#scanner')).to_be_hidden()
 t.screenshot(path=base+'start.png')
-t.set_input_files('#files',[base+'sample.pdf',base+'sample.epub'])
+choose([base+'sample.pdf',base+'sample.epub'])
+expect(t.locator('.card')).to_have_count(2)
+t.click('#more')
+t.set_input_files('#folderFiles',base)
+expect(t.locator('#scanRows label')).to_have_count(2)
+t.click('#scanClose')
 t.wait_for_timeout(950);print(t.locator('body').inner_text()[:400])
 for title in ['El jardín','La luna']:
  t.locator('.card').filter(has_text=title).click()
@@ -40,7 +51,14 @@ print('PASS')
 t.click('#help')
 with t.expect_download() as d:t.get_by_text('Exportar anotaciones',exact=False).click()
 d.value.save_as(base+'backup.json')
-t.evaluate('localStorage.clear()');t.reload();t.set_input_files('#files',[base+'sample.pdf',base+'sample.epub'])
+choose(base+'sample.pdf')
+expect(t.locator('.card')).to_have_count(2)
+expect(t.locator('#toast')).to_contain_text('Ya está')
+t.locator('.card').filter(has_text='El jardín').click()
+expect(t.locator('#pos')).to_have_value('2')
+t.click('#notes');assert t.locator('aside').count()==2
+t.click('#close');t.click('#back')
+t.evaluate('localStorage.clear()');t.reload();choose([base+'sample.pdf',base+'sample.epub'])
 t.wait_for_timeout(1000);t.click('#help');t.set_input_files('#restore',base+'backup.json');t.click('#details .primary')
 assert t.locator('.card em').all_text_contents()[0].endswith('%')
 print('RESTORE PASS')
@@ -95,7 +113,7 @@ t.locator('.card').first.click(delay=620);t.get_by_text('Volver a En lectura',ex
 t.click('[data-tab=current]');assert t.locator('.card').count()==1
 t.click('[data-tab=all]')
 c=Canvas(base+'manual.pdf');c.setTitle('Apuntes de anatomía');c.drawString(60,500,'Facultad de medicina');c.showPage();c.save()
-t.set_input_files('#files',base+'manual.pdf');expect(t.locator('.card')).to_have_count(3)
+choose(base+'manual.pdf');expect(t.locator('.card')).to_have_count(3)
 t.click('[data-tab=study]');expect(t.locator('.card')).to_have_count(2)
 t.locator('.card').filter(has_text='anatomía').click(delay=640)
 t.get_by_text('Mover a Libros',exact=True).click()
@@ -149,3 +167,45 @@ for title in ['El jardín','La luna']:
  t.click('#prev');expect(t.locator('#pos')).to_have_value('1')
  t.click('#back');t.set_viewport_size({'width':390,'height':844})
 print('MOTION PASS')
+
+# Simulate permission, partial discovery and chunk reads in an isolated profile.
+import base64,json
+s=b.new_page(viewport={'width':360,'height':740},has_touch=True)
+s.set_default_timeout(5000)
+s.on('pageerror',lambda e:print('ERR',e))
+with open(base+'sample.pdf','rb') as fh:
+ data=fh.read()
+s.add_init_script("window.payload="+json.dumps(base64.b64encode(data).decode())+""";
+window.opened=[];let stopped=false,allowed=false;
+window.DeviceBooks={
+ allowed:()=>allowed,broad:()=>true,request:()=>scanPermissionResult(allowed=true),
+ start:()=>{stopped=false;return 3},
+ page:(id,n)=>JSON.stringify({items:n?[]:[
+ {index:0,name:'Jardín.PDF',size:atob(payload).length,folder:'/Libros'},
+ {index:1,name:'La luna.epub',size:1919,folder:'/Descargas'},
+ {index:2,name:'Atlas.pdf',size:200000000,folder:'/Clases'}],done:stopped}),
+ stop:()=>stopped=true,open:(id,i)=>{opened.push(i);return i===0},
+ read:()=>payload,close:()=>{},clear:()=>{}
+}""")
+s.goto(t.url)
+s.locator('.add:visible').first.click()
+s.click('#scanAccess')
+expect(s.locator('#scanRows label')).to_have_count(3)
+expect(s.locator('#scanRows input').last).to_be_disabled()
+s.click('#scanStop')
+s.fill('#scanQuery','jardin')
+s.click('#scanAll')
+s.fill('#scanQuery','')
+s.select_option('#scanType','EPUB')
+expect(s.locator('#scanRows label')).to_have_count(1)
+expect(s.locator('#scanImport')).to_have_text('Importar (1)')
+assert not s.evaluate('opened.length')
+s.click('#scanImport')
+expect(s.locator('.card')).to_have_count(1)
+assert s.evaluate('opened')==[0]
+s.click('#more')
+expect(s.locator('#scanRows label')).to_have_count(3)
+s.keyboard.press('Escape')
+expect(s.locator('#scanner')).to_be_hidden()
+assert s.evaluate('opened')==[0]
+print('SCAN PASS')

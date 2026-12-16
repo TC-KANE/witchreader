@@ -1,3 +1,4 @@
+import {setupScanner} from './scanner'
 import {pageMotion} from './motion'
 import {classify,studyHint} from './classify'
 import {createIcons,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
@@ -96,7 +97,7 @@ async function preview(data){
  const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.86))
  return new Uint8Array(await blob.arrayBuffer())
 }
-async function add(files){
+async function add(files,progress){
  if(busy||active)return
  if(!available){toast('Abrí la versión web desde localhost para guardar archivos.');return}
  busy=true
@@ -105,7 +106,7 @@ async function add(files){
  for(const file of files){
  let data
  try{
- toast('Abriendo '+file.name)
+ if(progress)progress(file.name);else toast('Abriendo '+file.name)
  if(file.size>128*1024*1024)throw Error('size')
  const bytes=new Uint8Array(await file.arrayBuffer())
  const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('')
@@ -125,12 +126,12 @@ async function add(files){
  }catch(e){console.warn(e);errors.push(e.message==='size'?'Libro demasiado grande.':e.message==='storage'||e.name==='QuotaExceededError'?'No se pudo guardar el libro.':'No pude abrir '+file.name+'. Verificá el formato y la protección.')}
  finally{data?.doc?.destroy()}
  }
- busy=false;$('toast').hidden=true;if(errors.length)toast(errors.join(' '))
+ busy=false;$('toast').hidden=true;if(errors.length)toast(errors.length===1?errors[0]:`Procesados: ${files.length-errors.length} de ${files.length}. Repetidos: ${errors.filter(e=>e.startsWith('Ya está')).length}. No se pudieron abrir o guardar: ${errors.filter(e=>!e.startsWith('Ya está')).length}.`);else if(progress)toast('Archivos procesados · '+files.length)
 }
 function strHeader(bytes){return String.fromCharCode(...bytes.subarray(0,1024))}
-document.querySelectorAll('.add').forEach(btn=>btn.onclick=()=>$('files').click())
-$('files').onchange=e=>{add([...e.target.files]);e.target.value=''}
-ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();add([...e.dataTransfer.files])}
+const scanner=setupScanner(add)
+document.querySelectorAll('.add').forEach(btn=>btn.onclick=()=>{if(!busy&&!active)scanner.open()})
+ondragover=e=>e.preventDefault();ondrop=e=>{e.preventDefault();if(!$("scanner").open)add([...e.dataTransfer.files])}
 async function openBook(b){
  if(busy)return
  busy=true;modal.close()
@@ -241,6 +242,7 @@ $('pos').onchange=e=>show(+e.target.value)
 $('pos').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
 $('theme').onclick=$('appearance').onclick=settings
 function back(){
+ if($("scanner").open){scanner.close();return true}
  if(modal.open){modal.close();return true}
  if(!active)return false
  if($('reader').classList.contains('focus')){toggleFocus();return true}

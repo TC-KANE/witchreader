@@ -6,6 +6,14 @@ Leé tus PDF y EPUB en Android y Windows. Retomá cada libro donde lo dejaste, g
 
 [Ver todas las versiones](https://github.com/TC-KANE/witchreader-downloads/releases)
 
+## Añadir archivos en la versión 1.3.0
+
+Tocá **Añadir archivos** o **Agregar** para buscar PDF y EPUB. Filtrá por nombre, carpeta o formato y marcá los que quieras importar. **Marcar lista** selecciona todos los resultados del filtro actual, incluso los que aparecen al pulsar **Mostrar más**. El contador incluye las selecciones de otros filtros. Podés detener la búsqueda y usar los resultados encontrados.
+
+En Android, la búsqueda automática requiere permiso para leer el almacenamiento compartido. Desde Android 11, el permiso de acceso a todos los archivos también permite escribir. Si preferís evitarlo, usá **Elegir archivos**. En Windows se revisan las unidades locales y extraíbles. Se omiten carpetas ocultas, protegidas o del sistema. Los originales quedan intactos. La lista se descarta al cerrar la ventana.
+
+El límite es de 128 MB por archivo. WitchReader comprueba el contenido al importar y conserva el avance y las notas de archivos idénticos.
+
 ## Tu biblioteca
 
 - **Biblioteca** reúne todos tus archivos. Tocá una portada para leer o mantenela presionada para consultar los datos del libro. En la computadora también podés usar el clic derecho.

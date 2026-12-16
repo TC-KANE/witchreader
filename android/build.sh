@@ -10,9 +10,9 @@ mkdir "$work/classes"
 "$tools/aapt2" compile --dir android/res -o "$work/res.zip"
 "$tools/aapt2" link -o "$work/base.apk" -I "$platform" --manifest android/AndroidManifest.xml -A dist "$work/res.zip"
 if [[ -n ${ECJ:-} ]]; then
- java -jar "$ECJ" -proc:none -1.8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$work/classes" android/MainActivity.java
+ java -jar "$ECJ" -proc:none -1.8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$work/classes" android/MainActivity.java android/BookScan.java
 else
- javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$work/classes" android/MainActivity.java
+ javac -source 8 -target 8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d "$work/classes" android/MainActivity.java android/BookScan.java
 fi
 "$tools/d8" --lib "$platform" --min-api 26 --output "$work" "$work"/classes/com/covenantdevs/witchreader/*.class
 (cd "$work" && zip -q base.apk classes.dex)

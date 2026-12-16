@@ -207,3 +207,21 @@ nav{min-height:62px}
 @media(prefers-reduced-motion:reduce){
  #reader>header,#reader>nav,#reader.focus>header,#reader.focus>nav{transition:none}
 }
+
+#scanner{width:min(96%,620px);height:min(92vh,750px);height:min(94dvh,750px);padding:16px;text-align:left;max-width:98%;max-height:98%;overflow:auto}
+#scanner[open]{display:flex;flex-direction:column;gap:11px}
+#scanner>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#scanner h2{margin:0;font-size:21px}
+#scanner button,#scanner select,#scanner input{font-size:13px;padding:0 10px;min-height:42px}
+#scanner button:not(#scanClose,#scanStop),#scanQuery{flex:1}
+#scanner #scanClose,#scanner #scanStop{background:transparent;border:0;color:var(--pink)}
+#scanHelp,#scanState,#scanRows small{font:500 12px/1.5 Montserrat,system-ui;color:var(--muted);margin:0}
+#scanRows{flex:1;min-height:110px;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--border)}
+#scanRows label{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:14px;letter-spacing:normal;padding:13px 8px;border-bottom:1px solid var(--border);cursor:pointer;line-height:1.45;text-transform:none}
+#scanRows label:has(:checked){background:#c22b491a}
+#scanRows small{display:block;overflow-wrap:anywhere}
+#scanRows input{flex:none;accent-color:var(--accent);width:20px;height:20px;min-height:0;margin:0}
+#scanRows button{width:100%}
+#scanRows label:has(:disabled){opacity:.6}
+#scanner[aria-busy=true] #scanRows{pointer-events:none}
+@media(max-width:430px),(max-height:620px){#scanner{padding:11px;gap:7px}#scanner button{font-size:12px;padding:0 5px}}

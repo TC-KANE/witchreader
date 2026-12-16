@@ -7,13 +7,80 @@ import android.webkit.*;
 import android.util.Base64;
 import java.io.*;
 import java.util.ArrayList;
+import android.os.Build;
+import android.os.Environment;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
+import android.provider.Settings;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import java.util.LinkedHashSet;
 
 public final class MainActivity extends Activity {
  private WebView web;
  private final StringBuilder journal=new StringBuilder();
  private ValueCallback<Uri[]> pending;
  private static final String HOME="https://appassets.androidplatform.net/WitchReader.html";
- // Only content hashes can be used as names. No paths or general filesystem access.
+ private final BookScan scanner=new BookScan();
+ private boolean permissionPending;
+ private boolean canScan(){
+  if(Build.VERSION.SDK_INT>=30)return Environment.isExternalStorageManager();
+  return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)==PackageManager.PERMISSION_GRANTED;
+ }
+ private void permissionResult(){
+  if(permissionPending){
+   permissionPending=false;
+   web.evaluateJavascript("window.scanPermissionResult && window.scanPermissionResult("+canScan()+")",null);
+  }
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
+  super.onRequestPermissionsResult(code,names,results);
+  if(code==12)permissionResult();
+ }
+ // The picker receives opaque indices. Only the native scanner resolves a file path.
+ public final class DeviceBooks {
+  @JavascriptInterface public boolean allowed(){return canScan();}
+  @JavascriptInterface public boolean broad(){return Build.VERSION.SDK_INT>=30;}
+  @JavascriptInterface public void request(){
+   runOnUiThread(()->{
+    if(permissionPending)return;
+    permissionPending=true;
+    if(canScan()){permissionResult();return;}
+    try{
+     if(Build.VERSION.SDK_INT>=30){
+      Intent access=new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName()));
+      startActivityForResult(access,12);
+     }else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},12);
+    }catch(Exception e){permissionResult();}
+   });
+  }
+  @JavascriptInterface public int start(){
+   if(!canScan())return -1;
+   LinkedHashSet<File> roots=new LinkedHashSet<>();
+   roots.add(Environment.getExternalStorageDirectory());
+   if(Build.VERSION.SDK_INT>=30){
+    StorageManager storage=(StorageManager)getSystemService(STORAGE_SERVICE);
+    for(StorageVolume volume:storage.getStorageVolumes()){
+     File root=volume.getDirectory();
+     if(root!=null)roots.add(root);
+    }
+   }else{
+    for(File folder:getExternalFilesDirs(null)){
+     if(folder==null)continue;
+     int index=folder.getPath().indexOf("/Android/data/");
+     if(index>0)roots.add(new File(folder.getPath().substring(0,index)));
+    }
+   }
+   return scanner.start(roots);
+  }
+  @JavascriptInterface public String page(int id,int offset){return scanner.page(id,offset);}
+  @JavascriptInterface public boolean open(int id,int index){return canScan()&&scanner.open(id,index);}
+  @JavascriptInterface public String read(int id){return scanner.read(id);}
+  @JavascriptInterface public void close(int id){scanner.close(id);}
+  @JavascriptInterface public void stop(int id){scanner.stop(id);}
+  @JavascriptInterface public void clear(int id){scanner.clear(id);}
+ }
+ // Library copies use only content hashes as names.
  public final class ReaderFiles {
   private File file(String key) throws IOException {
    if(!key.matches("[a-f0-9]{64}(\\.jpg)?"))throw new IOException();
@@ -55,6 +122,7 @@ public final class MainActivity extends Activity {
   setContentView(web);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+  web.addJavascriptInterface(new DeviceBooks(),"DeviceBooks");
   web.addJavascriptInterface(new ReaderFiles(),"ReaderFiles");
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return true;}
@@ -67,7 +135,9 @@ public final class MainActivity extends Activity {
    @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){
     if(pending!=null)pending.onReceiveValue(null);pending=cb;
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+    pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
+    if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)
+     pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","application/epub+zip","application/octet-stream","application/zip"});
     try{startActivityForResult(pick,10);}catch(Exception ex){cb.onReceiveValue(null);pending=null;}
     return true;
    }
@@ -76,7 +146,8 @@ public final class MainActivity extends Activity {
  }
  private void notifyUser(String text){android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_LONG).show();}
  @Override protected void onActivityResult(int code,int result,Intent data){
-  super.onActivityResult(code,result,data);if(code==11){
+  super.onActivityResult(code,result,data);if(code==12){permissionResult();return;}
+  if(code==11){
    if(result==RESULT_OK&&data!=null&&data.getData()!=null){
     try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
      out.write(journal.toString().getBytes("UTF-8"));out.flush();notifyUser("Copia guardada.");
@@ -94,5 +165,5 @@ public final class MainActivity extends Activity {
   pending.onReceiveValue(list.isEmpty()?null:list.toArray(new Uri[0]));pending=null;
  }
  @Override public void onBackPressed(){web.evaluateJavascript("!!(window.readerBack && window.readerBack())",result->{if(!"true".equals(result))finish();});}
- @Override protected void onDestroy(){web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){scanner.destroy();web.destroy();super.onDestroy();}
 }
