@@ -1,4 +1,4 @@
-# WitchReader 1.1.0
+# WitchReader 1.1.1
 
 Lector local de Covenant Devs con interfaz WitchUI. Cada perfil de Android o del navegador tiene su propia biblioteca. No hay registro, sincronización, servidor de datos ni base de datos administrada por la aplicación. Las personas que compartan el mismo perfil verán los mismos libros.
 
@@ -13,11 +13,20 @@ Lector local de Covenant Devs con interfaz WitchUI. Cada perfil de Android o del
 
 Android 8 o posterior con Android System WebView actualizado y compatible con Chromium 110 o superior. No solicita permiso de Internet ni acceso general al almacenamiento. El selector del sistema admite archivos locales y proveedores que tengas instalados. Las copias se guardan en filesDir y el registro de lectura en localStorage. Borrar datos o desinstalar elimina ambos.
 
-El APK entregado es de prueba. Una actualización requiere la misma firma. No se incluye ninguna clave privada. Conservá una firma propia estable para distribución. Antes de pasar del APK de prueba a una firma propia, exportá tu registro.
+[Descargar la APK de la última versión](https://github.com/TC-KANE/witchreader/releases/latest/download/WitchReader.apk) · [Releases](https://github.com/TC-KANE/witchreader/releases)
 
-## Compilar
+La versión 1.1.1 estrena el icono de libro carmesí y la firma de THE COVENANT. Si tenés una versión de prueba, conservá tus originales y exportá el JSON antes de desinstalar. Importá primero los libros y luego restaurá el JSON. Las siguientes versiones de distribución deben conservar la firma y aumentar versionCode.
 
-En GitHub, el flujo **WitchReader APK** se ejecuta al subir a main o desde Actions → Run workflow. Descargá el artefacto WitchReader. Cada ejecución sin secretos crea una firma de prueba distinta. Para mantener la firma, configurá los secretos WR_KEY_BASE64 (almacén JKS de una sola clave en base64) y WR_PASS (misma contraseña de almacén y clave). Nunca publiques el almacén en el repositorio.
+## Compilar y publicar
+
+En main, Actions verifica el certificado y publica una versión nueva en Releases al cambiar la versión de package.json y AndroidManifest.xml. También se puede iniciar desde Actions → WitchReader APK → Run workflow. Nunca reemplaza una versión existente. La primera APK se firmó fuera de GitHub. Para las siguientes, el propietario debe configurar WR_KEY_BASE64 y WR_PASS en Secrets de Actions. Sin firma válida no se publica. Nunca subas el archivo .p12 ni su contraseña a Git.
+
+Para configurar los secretos desde PowerShell con GitHub CLI autenticado, abrí una carpeta privada fuera del proyecto que contenga ambos respaldos y ejecutá lo siguiente.
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path './WitchReader-THE-COVENANT.p12').Path)) | gh secret set WR_KEY_BASE64 --repo TC-KANE/witchreader
+(Get-Content -Raw './WitchReader-Recovery.pass').Trim() | gh secret set WR_PASS --repo TC-KANE/witchreader
+```
 
 En Linux con Node 24, JDK 21, zip y Android SDK (ANDROID_HOME con platforms/android-35 y build-tools/35.0.0), ejecutá `npm ci` y `npm run apk`. El script usa una firma de prueba reutilizable en ~/.android o acepta WR_KEY y WR_PASS. No hace falta Gradle.
 

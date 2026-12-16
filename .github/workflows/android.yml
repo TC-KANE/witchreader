@@ -1,15 +1,28 @@
 name: WitchReader APK
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar en Releases con la firma de THE COVENANT
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: witchreader-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      signed: ${{ steps.sign.outputs.signed }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -22,18 +35,46 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
+      - id: meta
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -F "android:versionName=\"$version\"" android/AndroidManifest.xml
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm ci
-      - name: Preparar firma opcional
+      - run: npm run apk
+      - name: Verificar y preparar la APK de distribución
+        id: sign
+        if: github.ref == 'refs/heads/main'
         env:
           KEY: ${{ secrets.WR_KEY_BASE64 }}
-        run: |
-          if [ -n "$KEY" ]; then
-            echo "$KEY" | base64 -d > "$RUNNER_TEMP/reader.jks"
-            echo "WR_KEY=$RUNNER_TEMP/reader.jks" >> "$GITHUB_ENV"
-          fi
-      - run: npm run apk
-        env:
           WR_PASS: ${{ secrets.WR_PASS }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ -n "$KEY" && -n "$WR_PASS" ]]; then
+            umask 077
+            export WR_KEY="$RUNNER_TEMP/witchreader.p12"
+            trap 'rm -f "$WR_KEY"' EXIT
+            printf '%s' "$KEY" | base64 -d > "$WR_KEY"
+            unset KEY
+            bash android/build.sh
+          elif [[ "$VERSION" == '1.1.1' ]]; then
+            # First release was signed offline. Never fetch private keys.
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/ea3880dae744fb52557497b4820ced117959a4c6" --jq .content | base64 -d > WitchReader.apk
+            echo '56fd83b55d0db37ba7c07d597fa52e90b780ae56843fce2ffe0d3eb6c01cddd8  WitchReader.apk' | sha256sum -c -
+          else
+            echo '::warning::Sin firma de distribución. Solo se generó una compilación de prueba.'
+            if [[ "${{ inputs.publish }}" == true ]]; then exit 1; fi
+            exit 0
+          fi
+          "$tools/apksigner" verify --print-certs WitchReader.apk > cert.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: d048fa4499a94e2780d6ed1204aff6bdb46ef2a4e72ea60f8dd8be55e7b42b0b' cert.txt
+          "$tools/aapt" dump badging WitchReader.apk > badging.txt
+          grep -F "package: name='com.covenantdevs.witchreader'" badging.txt | grep -F "versionName='$VERSION'"
+          echo 'signed=true' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
           name: WitchReader
@@ -41,3 +82,36 @@ jobs:
             WitchReader.apk
             dist/WitchReader.html
             dist/licenses.txt
+  release:
+    needs: build
+    if: needs.build.outputs.signed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: WitchReader
+      - name: Publicar APK sin reemplazar versiones existentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Ya existe $tag"
+            exit 0
+          fi
+          sha256sum WitchReader.apk > WitchReader.apk.sha256
+          cat > notes.md <<'NOTES'
+          **Android 8 o posterior** · Descargá **WitchReader.apk** en Assets. Usá Android System WebView actualizado.
+
+          Lector local de PDF y EPUB con el libro carmesí de WitchUI. Incluye temas claro, sepia y nocturno, notas, citas, búsqueda y marcadores.
+
+          **Si venís de una versión de prueba anterior a la 1.1.1**, exportá primero tus anotaciones y progreso desde Ayuda y conservá los PDF y EPUB originales. La firma cambió. Si Android exige desinstalar la versión anterior, hacelo solo después de guardar la copia. Instalá la nueva versión, agregá los mismos libros y restaurá el JSON desde Ayuda.
+
+          Firma de distribución de THE COVENANT. Huella SHA-256 del certificado
+          `d048fa4499a94e2780d6ed1204aff6bdb46ef2a4e72ea60f8dd8be55e7b42b0b`
+          NOTES
+          gh release create "$tag" WitchReader.apk WitchReader.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "WitchReader $VERSION" --notes-file notes.md

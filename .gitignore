@@ -5,3 +5,7 @@ dist/
 *.jks
 *.keystore
 .env
+
+*.p12
+*.pass
+*.pem

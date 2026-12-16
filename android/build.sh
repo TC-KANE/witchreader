@@ -18,7 +18,9 @@ fi
 (cd "$work" && zip -q base.apk classes.dex)
 "$tools/zipalign" -f 4 "$work/base.apk" "$work/aligned.apk"
 key=${WR_KEY:-$HOME/.android/witchreader-debug.jks}
-if [[ ! -f "$key" ]]; then
+if [[ -n ${WR_KEY:-} ]]; then
+ [[ -s "$key" && -n ${WR_PASS:-} ]] || { echo "Falta la clave o la contraseña de firma" >&2; exit 1; }
+elif [[ ! -f "$key" ]]; then
  mkdir -p "$(dirname "$key")"
  keytool -genkeypair -alias witchreader -keystore "$key" -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=WitchReader Debug"
 fi
