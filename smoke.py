@@ -57,6 +57,7 @@ assert not t.locator('.shelfBar').count()
 for name in ['Noche','EPUB','PDF']:
  shelf_filter(name)
  expect(t.locator('.card')).to_have_count(1)
+ assert abs(t.locator('.card').bounding_box()['x']-t.locator('#grid').bounding_box()['x'])<1
 shelf_filter('Todos')
 expect(t.locator('.card')).to_have_count(2)
 print('PROFILE PASS')

@@ -23,7 +23,7 @@ El límite es de 128 MB por archivo. WitchReader comprueba el contenido al impor
 
 ## Durante la lectura
 
-En la versión 1.5.2 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
+En la versión 1.5.3 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
 
 Deslizá el dedo hacia los lados para cambiar de página. Un toque oculta o muestra los controles. En la computadora también podés usar las flechas. Desde la rueda de ajustes podés cambiar el tamaño y elegir un fondo claro, sepia o nocturno.
 
