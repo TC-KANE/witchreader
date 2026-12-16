@@ -8,6 +8,7 @@
 <div class="actions"><button id="appearance" title="Apariencia" aria-label="Apariencia"><i data-lucide="settings"></i></button><button id="help" title="Acerca del lector"><i data-lucide="circle-question-mark"></i> <span>Ayuda</span></button></div></div></header>
 <main>
 <div class="row"><div><label>THE COVENANT</label><h1 id="sectionTitle">Mi biblioteca</h1></div><button class="primary add" id="more" hidden><i data-lucide="plus"></i> Agregar</button></div>
+<section id="profile" hidden></section>
 <section id="empty">
 <svg class="art" viewBox="0 0 360 190" fill="none" stroke="#ec7991" stroke-linejoin="round" aria-hidden="true">
 <defs><linearGradient id="page" x2="0" y2="1"><stop stop-color="#8e2942"/><stop offset="1" stop-color="#250d18"/></linearGradient><path id="star" fill="#ffc9d4" stroke="none" d="M0 -14Q1 -1 10 0Q1 1 0 14Q-1 1 -10 0Q-1 -1 0 -14"/></defs>
@@ -26,6 +27,7 @@
 <button data-tab="current"><i data-lucide="book-open"></i>En lectura</button>
 <button data-tab="done"><i data-lucide="circle-check"></i>Terminados</button>
 <button data-tab="study"><i data-lucide="graduation-cap"></i>Estudio</button>
+<button data-tab="profile"><i data-lucide="user-round"></i>Mi perfil</button>
 </nav></div>
 <dialog id="scanner" aria-labelledby="scanTitle">
 <input type="file" multiple hidden id="files" accept=".pdf,.epub,application/pdf,application/epub+zip">

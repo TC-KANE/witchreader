@@ -48,6 +48,8 @@ for title in ['El jardín','La luna']:
  t.click('#notes');assert t.locator('aside').count()==2
  t.click('#close');t.click('#back')
 print('PASS')
+t.locator('.card').first.click(button='right');t.get_by_text('Agregar a favoritos',exact=False).click();t.get_by_text('Organizar colecciones').click();t.fill('[placeholder="Nueva colección"]','Ficción');t.fill('[placeholder="Nombre de la saga"]','Noche');t.fill('[placeholder="Orden"]','2');t.get_by_text('Guardar cambios').click()
+t.click('[data-tab=profile]');expect(t.locator('.metrics strong')).to_have_count(4);t.get_by_text('Ver favoritos').click();expect(t.locator('.card')).to_have_count(1);t.select_option('.shelfBar select','cFicción');expect(t.locator('.card')).to_have_count(1);t.select_option('.shelfBar select','snoche');expect(t.locator('.card')).to_have_count(1);t.select_option('.shelfBar select','');print('PROFILE PASS')
 t.click('#help')
 with t.expect_download() as d:t.get_by_text('Exportar anotaciones',exact=False).click()
 d.value.save_as(base+'backup.json')

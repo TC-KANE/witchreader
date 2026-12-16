@@ -1,10 +1,11 @@
+import {journal,grouping,saga} from './journal'
 import {setupScanner} from './scanner'
 import {pageMotion} from './motion'
 import {classify,studyHint} from './classify'
-import {createIcons,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
+import {createIcons,UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark} from 'lucide'
 import * as disk from './storage'
 import {pdf,epub,paint} from './formats'
-createIcons({icons:{Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
+createIcons({icons:{UserRound,Bookmark,Plus,CircleCheck,Library,BookOpen,GraduationCap,ArrowLeft,Settings,ChevronRight,ChevronLeft,NotebookPen,X,ShieldCheck,Search,FolderOpen,CircleQuestionMark}})
 const $=id=>document.getElementById(id),view=$('viewport'),modal=$('modal'),details=$('details')
 function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=fn;return b}
@@ -24,9 +25,10 @@ function cover(b){
  if(covers.has(b.id)){const img=new Image();img.alt='Portada';img.src=covers.get(b.id);wrap.append(img)}
  return wrap
 }
+const log=journal({el,action,dialog,save,list,books,reading:()=>!!active&&!modal.open,visible:()=>true})
 let section='all'
 for(const tab of document.querySelectorAll('#tabs button'))tab.onclick=()=>{
- section=tab.dataset.tab
+ log.reset();section=tab.dataset.tab
  for(const item of document.querySelectorAll('#tabs button'))item.removeAttribute('aria-current')
  tab.setAttribute('aria-current','page')
  $('sectionTitle').textContent=section==='all'?'Mi biblioteca':tab.textContent
@@ -48,11 +50,22 @@ function wireCard(card,b){
  card.onclick=e=>{if(!modal.open&&(!blocked||e.detail===0))openBook(b)}
 }
 function list(){
+ const profile=$('profile')
+ profile.hidden=section!=='profile'
+ if(!profile.hidden){
+  $('empty').hidden=$('shelf').hidden=$('more').hidden=true
+  const open=action('Ver favoritos',()=>{
+   document.querySelector('[data-tab=all]').click()
+   const menu=log.bar.querySelector('select');menu.value='fav';list()
+  })
+  profile.replaceChildren(log.stats(),open)
+  return
+ }
  const n=books.size||section!=='all'
  
  $('empty').hidden=!!n;$('shelf').hidden=!n;$('more').hidden=!n||section==='current'||section==='done'
  const grid=$('grid');grid.replaceChildren()
- for(const b of [...books.values()].sort((a,b)=>b.time-a.time)){
+ for(const b of log.sorted()){
   if(section==='study'&&!b.study)continue
   if(section==='current'&&(b.study||!b.started||b.finished))continue
   if(section==='done'&&(b.study||!b.finished))continue
@@ -60,7 +73,7 @@ function list(){
   const card=action('',null,'card')
   wireCard(card,b)
   card.setAttribute('aria-label',b.title+' · '+progress(b))
-  card.append(cover(b),el('b',b.title))
+  card.append(cover(b),el('b',(b.favorite?'♥ ':'')+b.title))
   if(b.study)card.querySelector('.cover').append(el('small','Estudio','studyFlag'))
   if(b.started||b.finished){
    const line=el('div','','readingLine'),track=el('div'),fill=el('span')
@@ -81,7 +94,7 @@ function info(b){
  })]:[]),action(b.study?'Mover a Libros':'Agregar a Estudio',()=>{
  const updated={...b,study:!b.study,manualType:true}
  modal.close();if(save(updated)){books.set(b.id,updated);list();toast(updated.study?'Agregado a Estudio':'Se conserva en Mi biblioteca')}
- }),action('Quitar de mi biblioteca',()=>dialog(el('h2','¿Quitar este libro?'),el('p','Se borrarán su copia local, progreso, notas y citas. Tu archivo original se conserva.'),action('Cancelar',()=>info(b)),action('Quitar libro y anotaciones',async()=>{
+ }),...log.organize(b),action('Quitar de mi biblioteca',()=>dialog(el('h2','¿Quitar este libro?'),el('p','Se borrarán su copia local, progreso, notas y citas. Tu archivo original se conserva.'),action('Cancelar',()=>info(b)),action('Quitar libro y anotaciones',async()=>{
  localStorage.removeItem(key(b));books.delete(b.id);URL.revokeObjectURL(covers.get(b.id));covers.delete(b.id)
  modal.close();list();await disk.remove(b.id);await disk.remove(b.id+'.jpg')
  },'primary'))))
@@ -118,6 +131,7 @@ async function add(files,progress){
  const type=strHeader(bytes).includes('%PDF-')?'PDF':'EPUB'
  data=type==='PDF'?await pdf(bytes.slice()):epub(bytes)
  const b={id,type,study:importingTo==='study'||await classify(data,file.name),manualType:importingTo==='study',finished:false,title:String(data.title||file.name.replace(/\.(pdf|epub)$/i,'')),author:String(data.author||'Autor desconocido'),extra:String(data.extra||'').slice(0,250),size:(file.size/1048576).toFixed(2),count:data.count,page:1,offset:0,zoom:1,time:Date.now(),notes:[]}
+ Object.assign(b,data.series?{series:data.series,volume:data.volume}:saga(b.title).series?saga(b.title):saga(file.name.replace(/\.[^.]+$/,'')))
  const jpg=await preview(data).catch(()=>null)
  await disk.write(id,bytes)
  if(jpg){await disk.write(id+'.jpg',jpg);covers.set(id,URL.createObjectURL(new Blob([jpg])))}
@@ -287,6 +301,7 @@ $('pos').onchange=e=>show(+e.target.value)
 $('pos').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
 $('theme').onclick=$('appearance').onclick=settings
 function back(){
+ log.tick()
  if($("scanner").open){scanner.close();return true}
  if(modal.open){modal.close();return true}
  if(!active)return false
@@ -412,6 +427,7 @@ async function init(){
  for(const k of Object.keys(localStorage).filter(k=>k.startsWith('witchreader:'))){
  try{
  const b=JSON.parse(localStorage.getItem(k))
+ if(b.series==null)Object.assign(b,saga(b.title))
  if(b.finished==null)b.finished=!!b.started&&b.count>1&&b.page===b.count
  if(b.study==null)b.study=studyHint(b.title,b.extra)
  books.set(b.id,b)
@@ -424,7 +440,7 @@ init()
 
 function backup(){
  if(!books.size){modal.close();return toast('Todavía no hay libros.')}
- const json=JSON.stringify({witchreader:1,books:[...books.values()]})
+ const json=JSON.stringify({days:log.days,witchreader:1,books:[...books.values()]})
  if(window.ReaderFiles){
   for(let i=0;i<json.length;i+=30000)ReaderFiles.backup(json.slice(i,i+30000),i===0,i+30000>=json.length)
  }else{
@@ -442,11 +458,11 @@ $('restore').onchange=async e=>{
   if(!matches.length){modal.close();return toast('Primero importá los mismos libros de la copia.')}
   dialog(el('h2','Restaurar copia'),el('p','Se reemplazarán notas, citas y progreso de '+matches.length+' libros de tu biblioteca. Los demás quedan igual.'),action('Cancelar',()=>modal.close()),action('Restaurar',()=>{
    for(const record of matches){
-    const b=books.get(record.id),updated={...b,finished:record.finished??(record.started&&record.page===b.count&&b.count>1),manualType:record.manualType??b.manualType,study:record.study===true||record.study==null&&!!b.study,started:!!record.started,page:Math.min(b.count,Math.max(1,record.page)),offset:Number.isFinite(record.offset)?record.offset:0,notes:record.notes}
+    const b=books.get(record.id),updated={...b,...(record.groups||record.favorite!=null||record.series!=null?grouping(record):{}),finished:record.finished??(record.started&&record.page===b.count&&b.count>1),manualType:record.manualType??b.manualType,study:record.study===true||record.study==null&&!!b.study,started:!!record.started,page:Math.min(b.count,Math.max(1,record.page)),offset:Number.isFinite(record.offset)?record.offset:0,notes:record.notes}
     if(!save(updated)){modal.close();list();return}
     books.set(b.id,updated)
    }
-   list();modal.close();toast('Copia restaurada.')
+   log.merge(data.days);list();modal.close();toast('Copia restaurada.')
   },'primary'))
  }catch{modal.close();toast('No se pudo leer la copia.')}
 }

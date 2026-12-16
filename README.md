@@ -23,7 +23,7 @@ El límite es de 128 MB por archivo. WitchReader comprueba el contenido al impor
 
 ## Durante la lectura
 
-En la versión 1.4.0 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
+En la versión 1.5.0 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
 
 Deslizá el dedo hacia los lados para cambiar de página. Un toque oculta o muestra los controles. En la computadora también podés usar las flechas. Desde la rueda de ajustes podés cambiar el tamaño y elegir un fondo claro, sepia o nocturno.
 
@@ -36,3 +36,9 @@ WitchReader funciona sin cuenta y sin conexión. Cada dispositivo guarda su prop
 **Android** requiere Android 8 o posterior con Android System WebView actualizado. **Windows** requiere Windows 10 u 11 de 64 bits y [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). El ejecutable es portátil y no tiene firma de editor de Windows. Los archivos con protección DRM no son compatibles.
 
 [Contacto](mailto:contacto@covenantdevs.com) · THE COVENANT
+
+## Mi perfil y colecciones
+
+La quinta pestaña muestra el tiempo de hoy, de la semana desde el lunes y del año, junto a los libros terminados fuera de Estudio. El tiempo se registra desde esta versión y se pausa al ocultar la app o después de cinco minutos de inactividad.
+
+Mantené presionada una portada o hacé clic derecho para agregarla a Favoritos u organizar sus colecciones. El selector de la biblioteca permite ver una saga por orden de lectura. En nuevas importaciones se consultan los metadatos EPUB 3 y Calibre, además de nombres como «Saga · Tomo 2». Podés editar la saga y el orden en la ficha. El respaldo JSON incluye estas preferencias y las estadísticas. Para restaurarlo, importá primero los mismos libros.

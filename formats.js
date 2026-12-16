@@ -75,5 +75,10 @@ export function epub(bytes){
   }
  }
  if(!pages.length)throw Error('empty')
- return {files,pages,count:pages.length,title:val('title'),author:val('creator'),subject:val('subject'),extra:[val('publisher'),val('language'),val('date')?.slice(0,4)].filter(Boolean).join(' · '),cover:files[cover]}
+ const metadata=[...meta.querySelectorAll('metadata meta')]
+ const legacy=key=>metadata.find(x=>x.getAttribute('name')==='calibre:'+key)?.getAttribute('content')
+ const collection=metadata.find(x=>x.getAttribute('property')==='belongs-to-collection'&&!metadata.some(t=>t.getAttribute('refines')==='#'+x.id&&t.getAttribute('property')==='collection-type'&&t.textContent.trim()!=='series'))
+ const series=(legacy('series')||collection?.textContent||'').trim().slice(0,90)
+ const volume=Number(legacy('series_index')||metadata.find(x=>collection&&x.getAttribute('refines')==='#'+collection.id&&x.getAttribute('property')==='group-position')?.textContent)||0
+ return {files,pages,series,volume,count:pages.length,title:val('title'),author:val('creator'),subject:val('subject'),extra:[val('publisher'),val('language'),val('date')?.slice(0,4)].filter(Boolean).join(' · '),cover:files[cover]}
 }
