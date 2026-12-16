@@ -209,3 +209,52 @@ s.keyboard.press('Escape')
 expect(s.locator('#scanner')).to_be_hidden()
 assert s.evaluate('opened')==[0]
 print('SCAN PASS')
+
+# Check every rendered frame of both fades, including text and fixed controls.
+for title in ['El jardín','La luna']:
+ t.set_viewport_size({'width':390,'height':450})
+ t.locator('.card').filter(has_text=title).click()
+ t.wait_for_selector('#viewport .textLayer span,#viewport article p')
+ t.wait_for_timeout(400)
+ t.evaluate('document.getElementById("viewport").scrollTop=55')
+ for hide in [True,False]:
+  frames=t.evaluate("""async()=>{
+   const v=document.querySelector('#viewport'), header=document.querySelector('#reader header'), nav=document.querySelector('#reader nav')
+   const nodes=[header,nav,v,v.querySelector('.textLayer span,article p'),document.querySelector('#meter')]
+   const frames=[]
+   const sample=()=>frames.push([+getComputedStyle(header).opacity,+getComputedStyle(nav).opacity,v.scrollTop,...nodes.flatMap(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])
+   sample();v.click()
+   const start=performance.now()
+   do{await new Promise(requestAnimationFrame);sample()}while(performance.now()-start<430)
+   return frames
+  }""")
+  assert all(f[2:]==frames[0][2:] for f in frames)
+  assert all(len(set(f[k] for f in frames))>3 for k in [0,1])
+  assert frames[-1][:2]==[int(not hide)]*2
+  print(title,'frames',len(frames),'stationary')
+ t.click('#back')
+
+t.set_viewport_size({'width':1100,'height':820})
+for title in ['El jardín','La luna']:
+ t.locator('.card').filter(has_text=title).click()
+ sides=t.locator('#viewport .spread>[data-page]')
+ expect(sides).to_have_count(2)
+ assert [e.get_attribute('data-page') for e in sides.all()]==['1','2']
+ assert sides.first.bounding_box()['x']<sides.last.bounding_box()['x']
+ assert t.evaluate("document.querySelector('#viewport').scrollWidth<=document.querySelector('#viewport').clientWidth")
+ if title=='El jardín':
+  t.click('#next');expect(t.locator('#pos')).to_have_value('3')
+  expect(sides).to_have_count(1);expect(t.locator('#next')).to_be_disabled()
+  t.click('#prev');expect(t.locator('#pos')).to_have_value('1')
+ sides.last.click();expect(t.locator('#pos')).to_have_value('2')
+ sides.last.click()
+ t.click('#theme');t.get_by_text('Una página',exact=True).click();t.click('#close')
+ expect(sides).to_have_count(0);expect(t.locator('#pos')).to_have_value('2')
+ t.click('#theme');t.get_by_text('Libro abierto',exact=True).click();t.click('#close')
+ expect(sides).to_have_count(2)
+ assert t.evaluate("Array.from(CSS.highlights.values()).some(h=>Array.from(h).some(r=>document.querySelector('#viewport [data-page=\"2\"]').contains(r.startContainer)))")
+ t.set_viewport_size({'width':580,'height':710});expect(sides).to_have_count(0)
+ expect(t.locator('#pos')).to_have_value('2')
+ t.set_viewport_size({'width':1100,'height':820});expect(sides).to_have_count(2)
+ t.click('#back')
+print('SPREAD PASS')

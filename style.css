@@ -195,15 +195,28 @@ nav{min-height:62px}
 #stage .leaf,#stage .under{will-change:transform}
 #reader>header,#reader>nav{
  position:absolute;left:0;right:0;z-index:4;
- transition:opacity 165ms ease-out,transform 225ms cubic-bezier(.2,.75,.25,1),visibility 0s;
- transform:translate3d(0,0,0);opacity:1;visibility:visible
+ opacity:1;visibility:visible;will-change:opacity;
+ transition:opacity 340ms cubic-bezier(.37,0,.25,1),visibility 0s
 }
-#reader>header{top:0;height:var(--top);--leave:-72%}
-#reader>nav{bottom:var(--meter);height:var(--bottom);--leave:72%}
+#reader>header{top:0;height:var(--top)}
+#reader>nav{bottom:var(--meter);height:var(--bottom)}
 #reader.focus>header,#reader.focus>nav{
- pointer-events:none;visibility:hidden;opacity:0;transform:translate3d(0,var(--leave),0);
- transition:opacity 155ms ease-in-out,transform 190ms cubic-bezier(.4,0,.6,1),visibility 0s 190ms
+ pointer-events:none;visibility:hidden;opacity:0;
+ transition:opacity 340ms cubic-bezier(.37,0,.25,1),visibility 0s 340ms
 }
+#viewport,.sheet{scrollbar-gutter:stable;-webkit-tap-highlight-color:transparent}
+@media(pointer:coarse){#viewport,.sheet{scrollbar-gutter:auto}}
+.spread{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:0 auto;min-height:100%;box-shadow:0 6px 26px #0002}
+.spread>section{min-width:0;background:var(--reading);position:relative}
+.spread>section:first-child{border-radius:7px 0 0 7px}
+.spread>section:last-child{border-radius:0 7px 7px 0}
+.spread::after{content:"";position:absolute;top:0;bottom:0;width:64px;left:calc(50% - 32px);pointer-events:none;background:linear-gradient(90deg,transparent,#0001 36%,#0003 49%,#0006 50%,#ffffff10 51%,#0002 58%,transparent)}
+.spread>section::after{content:attr(data-page);display:block;text-align:center;padding:14px 0 22px;font:500 12px Montserrat,system-ui;color:var(--muted)}
+.spread>section.current::after{color:var(--pink);font-weight:700}
+#stage .spread article{padding:32px 9% 10px}
+#stage .spread article strong{display:inline;font-size:inherit;letter-spacing:inherit}
+#stage .spread article table{max-width:100%;display:block;overflow-x:auto}
+#stage .spread article pre{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){
  #reader>header,#reader>nav,#reader.focus>header,#reader.focus>nav{transition:none}
 }
