@@ -50,7 +50,6 @@ jobs:
           KEY: ${{ secrets.WR_KEY_BASE64 }}
           WR_PASS: ${{ secrets.WR_PASS }}
           VERSION: ${{ steps.meta.outputs.version }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/35.0.0"
@@ -60,11 +59,8 @@ jobs:
             trap 'rm -f "$WR_KEY"' EXIT
             printf '%s' "$KEY" | base64 -d > "$WR_KEY"
             unset KEY
-            bash android/build.sh
-          elif [[ "$VERSION" == '1.1.1' ]]; then
-            # First release was signed offline. Never fetch private keys.
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/ea3880dae744fb52557497b4820ced117959a4c6" --jq .content | base64 -d > WitchReader.apk
-            echo '56fd83b55d0db37ba7c07d597fa52e90b780ae56843fce2ffe0d3eb6c01cddd8  WitchReader.apk' | sha256sum -c -
+            "$tools/apksigner" sign --ks "$WR_KEY" --ks-pass env:WR_PASS --out signed.apk WitchReader.apk
+            mv signed.apk WitchReader.apk
           else
             echo '::warning::Sin firma de distribución. Solo se generó una compilación de prueba.'
             if [[ "${{ inputs.publish }}" == true ]]; then exit 1; fi
@@ -77,7 +73,7 @@ jobs:
           echo 'signed=true' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
-          name: WitchReader
+          name: ${{ steps.sign.outputs.signed == 'true' && 'WitchReader' || 'WitchReader-debug' }}
           path: |
             WitchReader.apk
             dist/WitchReader.html
