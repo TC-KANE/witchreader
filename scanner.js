@@ -73,9 +73,9 @@ export function setupScanner(add){
  }
  function append(file,folder,id){
   const {name,size}=file
-  if(!/\.(epub|pdf)$/i.test(name))return
+  if(!/\.(epub|pdf|txt|fb2|mobi)$/i.test(name))return
   rows.push({name,size,folder,type:name.split('.').pop().toUpperCase(),key:normalize(name+' '+folder),
-   error:!size?'Archivo vacío':size>128*1024*1024?'Supera 128 MB':'',
+   error:!size?'Archivo vacío':/\.(txt|fb2)$/i.test(name)&&size>16*1024*1024?'Supera 16 MB':size>128*1024*1024?'Supera 128 MB':'',
    arrayBuffer:id?()=>read(id,file):()=>file.arrayBuffer()})
  }
  async function scan(){
@@ -83,7 +83,7 @@ export function setupScanner(add){
   if(!s||s.started||importing)return
   s.started=s.running=true
   access.hidden=true
-  help.textContent='Buscamos PDF y EPUB en las carpetas accesibles. Solo se copiarán los que marques. Máximo 128 MB por archivo.'
+  help.textContent='Buscamos PDF, EPUB, TXT, FB2 y MOBI en las carpetas accesibles. Solo se copiarán los que marques. Máximo 128 MB por archivo. TXT y FB2 admiten 16 MB.'
   render()
   try{
    s.id=await call('start')
@@ -129,7 +129,7 @@ export function setupScanner(add){
   if(current&&!importing){
    const before=rows.length
    for(const f of input.files)append(f,f.webkitRelativePath?.slice(0,-f.name.length)||'')
-   if(before===rows.length)help.textContent='No se encontraron archivos PDF o EPUB en tu selección.'
+   if(before===rows.length)help.textContent='No se encontraron archivos PDF, EPUB, TXT, FB2 o MOBI en tu selección.'
    else{
     const picked=rows.splice(before)
     rows=picked.concat(rows)
@@ -167,8 +167,8 @@ export function setupScanner(add){
   access.hidden=!android||android.allowed()
   help.textContent=android?(android.broad()?
    'Para buscar en el almacenamiento compartido, Android pide acceso a todos los archivos, incluida la escritura. WitchReader no modifica los originales. También podés elegir archivos sin dar este permiso.':
-   'Permití leer el almacenamiento compartido para buscar PDF y EPUB o elegí archivos manualmente.'):
-   'Elegí una carpeta para buscar PDF y EPUB en ella y sus subcarpetas, o elegí archivos individuales.'
+   'Permití leer el almacenamiento compartido para buscar PDF, EPUB, TXT, FB2 y MOBI o elegí archivos manualmente.'):
+   'Elegí una carpeta para buscar PDF, EPUB, TXT, FB2 y MOBI en ella y sus subcarpetas, o elegí archivos individuales.'
   render();dialog.showModal();list.scrollTop=0
   if(desktop||(android&&access.hidden))scan()
  }

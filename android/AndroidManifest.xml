@@ -1,9 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.covenantdevs.witchreader" android:versionCode="11" android:versionName="1.5.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.covenantdevs.witchreader" android:versionCode="12" android:versionName="1.6.0">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
  <application android:requestLegacyExternalStorage="true" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/icon" android:roundIcon="@drawable/icon" android:label="WitchReader" android:allowBackup="false" android:usesCleartextTraffic="false">
  <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize" android:exported="true" android:enableOnBackInvokedCallback="false">
  <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
- </activity></application>
+ </activity><receiver android:name=".MainActivity$ResumeWidget" android:exported="false" android:label="Seguir leyendo">
+  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/resume_info"/>
+ </receiver></application>
 </manifest>

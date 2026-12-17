@@ -23,7 +23,7 @@ El límite es de 128 MB por archivo. WitchReader comprueba el contenido al impor
 
 ## Durante la lectura
 
-En la versión 1.5.3 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
+En la versión 1.6.0 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
 
 Deslizá el dedo hacia los lados para cambiar de página. Un toque oculta o muestra los controles. En la computadora también podés usar las flechas. Desde la rueda de ajustes podés cambiar el tamaño y elegir un fondo claro, sepia o nocturno.
 
@@ -44,3 +44,18 @@ La quinta pestaña muestra el tiempo de hoy, de la semana desde el lunes y del a
 Mantené presionada una portada o hacé clic derecho para agregarla a Favoritos o editar la saga. En la biblioteca tocá **Todos** para elegir EPUB, PDF o una saga por orden de lectura. Las sagas solo aparecen cuando hay libros asociados. En nuevas importaciones se consultan los metadatos EPUB 3 y Calibre, además de nombres como «Saga · Tomo 2». Podés editar la saga y el orden en la ficha. El respaldo JSON incluye estas preferencias y las estadísticas. Para restaurarlo, importá primero los mismos libros.
 
 Para ver únicamente favoritos, tocá el corazón junto al buscador y al formato. Podés combinarlo con un formato o una saga. Volvé a tocarlo para ver todos los libros de la selección.
+
+## Novedades de 1.6.0
+
+- En **Organizar biblioteca** elegí lista o cuadrícula, cambiá el orden, agrupá sagas y consultá pendientes. Desde la ficha podés editar datos y portada. Al terminar un tomo se sugiere el siguiente disponible.
+- Además de PDF y EPUB podés importar TXT, FB2 y texto de MOBI clásico 6/7 sin DRM, sin comprimir o con PalmDOC. No se admite KF8. Los formatos de texto tienen un límite de 16 MB.
+- En los ajustes del lector encontrás OpenDyslexic, AMOLED, márgenes, brillo, temporizador y lectura de la página con voces locales. El cálculo del tiempo restante necesita actividad previa. En Android también podés configurar giro y teclas de volumen.
+- En **Herramientas de estudio** podés crear tarjetas y repasarlas, exportar apuntes a Word o Markdown y reconocer texto en español sin conexión. Revisá el resultado del OCR. Los dibujos se guardan como una capa propia, sin cambiar el PDF original. En ventanas amplias de PC podés consultar otro documento y usar la impresión a PDF del sistema cuando esté disponible. La consulta opcional de una palabra abre la RAE en el navegador.
+
+## Perfiles, copias y WitchLink
+
+En Ajustes → **Perfiles, copias y WitchLink** podés cambiar el color de acento, consultar la última versión en GitHub o crear otro perfil. La biblioteca previa permanece en Principal. El PIN es un bloqueo de pantalla del perfil. No cifra el almacenamiento. El desbloqueo del sistema depende de Android. El widget permite retomar la última lectura compatible. Usá Ctrl + K para buscar y Ctrl + coma para ajustes.
+
+Se guardan hasta siete copias diarias locales de datos de lectura mientras usás la app. La desinstalación borra esas copias. Los archivos de libros e imágenes no se transfieren. Importá los mismos libros en el otro equipo antes de combinar.
+
+WitchLink permite llevar los avances, las notas y los favoritos en un archivo cifrado. Conservá la clave por separado. Podés leer un QR desde una foto. En equipos compatibles podés intercambiar copias manualmente mediante una carpeta compartida. El enlace directo por Wi-Fi es experimental, necesita WebRTC y permiso de red. Verificá que los códigos coincidan en ambos dispositivos antes de enviar datos. Si la red impide la conexión, usá el archivo cifrado.

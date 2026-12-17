@@ -87,7 +87,7 @@ for title in ['El jardín','La luna']:
  t.click('#bookmark');t.tap('#viewport');expect(t.locator('#back')).to_be_hidden();assert t.is_visible('#meter');t.tap('#viewport');expect(t.locator('#back')).to_be_visible()
  t.reload();t.locator('.card').filter(has_text=title).click()
  t.wait_for_selector('#bookmark[aria-pressed="true"]')
- t.click('#notes');t.fill('#details input','marcador');assert t.locator('aside:visible').count()==1
+ t.click('#notes');t.fill('#details input[type=search]','marcador');assert t.locator('aside:visible').count()==1
  t.click('#close');t.click('#back')
 print('READING PASS')
 

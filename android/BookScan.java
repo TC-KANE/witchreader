@@ -47,7 +47,7 @@ final class BookScan {
       if(f.isDirectory()){
        if(dir.getName().equalsIgnoreCase("Android")&&(lower.equals("data")||lower.equals("obb")))continue;
        queue.addLast(f);
-      }else if((lower.endsWith(".pdf")||lower.endsWith(".epub"))&&f.isFile()&&f.canRead()){
+      }else if((lower.endsWith(".pdf")||lower.endsWith(".epub")||lower.endsWith(".mobi")||lower.endsWith(".txt")||lower.endsWith(".fb2"))&&f.isFile()&&f.canRead()){
        Entry row=new Entry(f);
        synchronized(this){if(generation!=id||stopped)return;rows.add(row);}
       }

@@ -1,3 +1,4 @@
+import {profile} from './profile'
 const day=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')
 const duration=s=>s>=3600?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':s>=60?Math.floor(s/60)+' min':s+' s'
 const clean=s=>typeof s==='string'?s.trim().slice(0,90):''
@@ -8,10 +9,11 @@ export function saga(title){
 export function grouping(b){
  return {favorite:b.favorite===true,groups:Array.isArray(b.groups)?[...new Set(b.groups.map(clean).filter(Boolean))].slice(0,50):[],series:clean(b.series),volume:Number.isFinite(b.volume)?b.volume:null}
 }
-export function journal({el,action,dialog,list,save,books,visible,reading,manga=false}){
+export function journal({el,action,dialog,list,save,books,visible,reading,active=()=>null,manga=false}){
  const key=manga?'wm-days':'wr-days'
  const days=JSON.parse(localStorage.getItem(key)||'{}')
  let last=Date.now(),touch=last,pending=0
+ const insights=profile({el,action,active,reading,manga,day,duration,days,isIdle:()=>Date.now()-touch>300000})
  function tick(){
   const now=Date.now(),delta=now-last;last=now
   if(!reading()||document.hidden||now-touch>300000||delta<=0||delta>15000)return
@@ -49,6 +51,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
   choice('Todos','')
   choice('EPUB','EPUB')
   choice('PDF','PDF')
+  for(const type of ['TXT','FB2','MOBI'])if(all().some(b=>b.type===type))choice(type,type)
   const series=new Map()
   for(const b of all())if(seriesKey(b))series.set(seriesKey(b),b.series.trim())
   if(series.size){
@@ -127,6 +130,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,manga=
    cell.title=duration(v);cell.setAttribute('aria-label',cell.textContent+' '+cell.title);weekly.append(cell)
   })
   box.append(weekly,el('p','El tiempo se registra mientras leés. El contador se pausa después de 5 minutos sin actividad.'))
+  insights(box,items)
   return box
  }
  function merge(data){

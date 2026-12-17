@@ -1,6 +1,6 @@
 {
   "name": "witchreader",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "description": "",
   "scripts": {
     "build": "node build.mjs",
@@ -12,11 +12,16 @@
   "dependencies": {
     "@fontsource/lora": "5.3.1",
     "@fontsource/montserrat": "5.3.1",
+    "@fontsource/opendyslexic": "5.3.1",
+    "@tesseract.js-data/spa": "1.0.0",
     "dompurify": "3.5.1",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",
+    "jsqr": "1.4.0",
     "lucide": "1.92.0",
-    "pdfjs-dist": "5.4.624"
+    "pdfjs-dist": "5.4.624",
+    "qrcode-generator": "1.4.4",
+    "tesseract.js-core": "6.0.0"
   },
   "private": true
 }

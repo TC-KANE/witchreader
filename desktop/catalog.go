@@ -76,7 +76,7 @@ func (c *catalog) scan(ctx context.Context, id int) {
 				return nil
 			}
 			ext := strings.ToLower(filepath.Ext(d.Name()))
-			if ext != ".pdf" && ext != ".epub" {
+			if ext != ".pdf" && ext != ".epub" && ext != ".txt" && ext != ".fb2" && ext != ".mobi" {
 				return nil
 			}
 			info, err := d.Info()

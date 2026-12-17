@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -86,6 +87,24 @@ func main() {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		if (r.URL.Path == "/updates" || r.URL.Path == "/dictionary") && r.Method == "POST" && r.Header.Get("X-Reader") == secret && r.Header.Get("Origin") == "http://"+address {
+			target := "https://github.com/TC-KANE/witchreader/releases/latest"
+			if r.URL.Path == "/dictionary" {
+				word := r.URL.Query().Get("q")
+				if len(word) < 1 || len(word) > 320 {
+					w.WriteHeader(400)
+					return
+				}
+				target = "https://dle.rae.es/" + url.PathEscape(word)
+			}
+			href, _ := windows.UTF16PtrFromString(target)
+			if windows.ShellExecute(0, nil, href, nil, nil, 1) != nil {
+				w.WriteHeader(500)
+				return
+			}
+			w.WriteHeader(204)
+			return
+		}
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if strings.HasPrefix(r.URL.Path, "/scan/") {

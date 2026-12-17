@@ -1,13 +1,13 @@
 <!doctype html><html lang="es-AR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; font-src data: blob:; img-src data: blob:; base-uri 'none'; form-action 'none'">
 <title>WitchReader · Covenant</title><style>/*STYLE*/</style>
 <body><input hidden id="restore" type="file" accept=".json,application/json">
 <div id="home">
 <header><div class="bar"><strong><svg viewBox="22 23 64 60" width="40" aria-hidden="true"><path fill="#C22B49" d="M26,36Q26,33 29,33C38,33 53,37 53,41V71Q53,73 51,72C43,68 35,67 29,67Q26,67 26,64Z"/><path fill="#DC3656" d="M82,36Q82,33 79,33C70,33 55,37 55,41V71Q55,73 57,72C65,68 73,67 79,67Q82,67 82,64Z"/><path fill="#49111C" d="M32,33.13Q34.65,33.31 37.3,33.88V44.5L34.65,42.4L32,44.5Z"/></svg>Witch<span>Reader</span></strong>
 <div class="actions"><button id="appearance" title="Apariencia" aria-label="Apariencia"><i data-lucide="settings"></i></button><button id="help" title="Acerca del lector"><i data-lucide="circle-question-mark"></i> <span>Ayuda</span></button></div></div></header>
 <main>
-<div class="row"><div><label>THE COVENANT</label><h1 id="sectionTitle">Mi biblioteca</h1></div><button class="primary add" id="more" hidden><i data-lucide="plus"></i> Agregar</button></div>
+<div class="row"><div><label>THE COVENANT</label><h1 id="sectionTitle">Mi biblioteca</h1></div><button id="organize" hidden aria-label="Organizar biblioteca" title="Organizar biblioteca"><i data-lucide="sliders-horizontal"></i></button><button class="primary add" id="more" hidden><i data-lucide="plus"></i> Agregar</button></div>
 <section id="profile" hidden></section>
 <section id="empty">
 <svg class="art" viewBox="0 0 360 190" fill="none" stroke="#ec7991" stroke-linejoin="round" aria-hidden="true">
@@ -17,7 +17,7 @@
 <use href="#star" x="194" y="70"/><use href="#star" x="95" y="66"/><use href="#star" x="264" y="40"/><use href="#star" x="298" y="0" transform="translate(0 89)"/>
 <g id="leaf" fill="url(#page)"><path d="M180 176Q136 150 52 157L76 100Q141 88 180 134Z" fill="#49111c"/><path d="M180 170Q138 143 62 151L81 96Q136 83 180 134Z"/><path d="M180 168Q133 135 71 145L90 91Q140 83 180 134Z"/><path d="M180 166Q147 132 82 138L101 85Q157 87 180 134Z"/><path fill="none" opacity=".65" d="M109 98Q148 100 168 125M105 108Q148 110 168 134M102 118Q146 120 168 143"/></g><use href="#leaf" transform="translate(360) scale(-1 1)"/>
 </svg>
-<h2>Abrí tu primer libro</h2><p>Arrastrá tus PDF o EPUB acá o elegilos desde tu dispositivo.</p>
+<h2>Abrí tu primer libro</h2><p>Arrastrá tus PDF, EPUB, TXT, FB2 o MOBI acá o elegilos desde tu dispositivo.</p>
 <button class="primary add"><i data-lucide="folder-open"></i> Añadir archivos</button>
 </section>
 <div id="shelf" hidden><div class="tools"><div class="search"><i data-lucide="search"></i><input type="search" id="query" placeholder="Buscar" aria-label="Buscar libros"></div><button id="filter" aria-expanded="false" aria-controls="formats" aria-label="Formatos y sagas"><span>Todos</span><i data-lucide="chevron-down"></i></button><div id="formats" hidden role="group" aria-label="Elegir formato o saga"></div><button id="fav" aria-pressed="false" aria-label="Solo favoritos" title="Solo favoritos"><i data-lucide="heart"></i></button></div><h2 id="seriesTitle" hidden></h2><div id="grid"></div></div>
@@ -30,12 +30,12 @@
 <button data-tab="profile"><i data-lucide="user-round"></i>Mi perfil</button>
 </nav></div>
 <dialog id="scanner" aria-labelledby="scanTitle">
-<input type="file" multiple hidden id="files" accept=".pdf,.epub,application/pdf,application/epub+zip">
+<input type="file" multiple hidden id="files" accept=".pdf,.epub,.txt,.fb2,.mobi,application/pdf,application/epub+zip">
 <input hidden id="folderFiles" type="file" webkitdirectory multiple>
 <div><h2 id="scanTitle">Añadir archivos</h2><button id="scanClose" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
 <p id="scanHelp"></p>
 <div><button id="scanAccess">Permitir búsqueda</button><button id="scanFolder">Elegir carpeta</button><button id="scanPick">Elegir archivos</button></div>
-<div><input type="search" id="scanQuery" placeholder="Buscar por nombre o carpeta" aria-label="Buscar archivos"><select id="scanType" aria-label="Formato"><option value="">Todos</option><option>PDF</option><option>EPUB</option></select></div>
+<div><input type="search" id="scanQuery" placeholder="Buscar por nombre o carpeta" aria-label="Buscar archivos"><select id="scanType" aria-label="Formato"><option value="">Todos</option><option>PDF</option><option>EPUB</option><option>TXT</option><option>FB2</option><option>MOBI</option></select></div>
 <div><span id="scanState" role="status"></span><button id="scanStop">Detener</button></div>
 <section id="scanRows" aria-label="Archivos encontrados"></section>
 <div><button id="scanAll">Marcar lista</button><button id="scanImport" class="primary" disabled>Importar (0)</button></div>

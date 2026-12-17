@@ -18,6 +18,110 @@ import java.util.LinkedHashSet;
 
 public final class MainActivity extends Activity {
  private WebView web;
+ private boolean consumeResume(){
+  boolean resume=getIntent().getBooleanExtra("resume",false);
+  getIntent().removeExtra("resume");return resume;
+ }
+ @Override protected void onNewIntent(Intent intent){
+  super.onNewIntent(intent);setIntent(intent);
+  if(consumeResume())web.evaluateJavascript("window.resumeWitch?.()",null);
+ }
+ public final class WitchDevice {
+  @JavascriptInterface public boolean resumeRequested(){return consumeResume();}
+  @JavascriptInterface public void dictionary(String word){
+   if(word==null||word.length()>80)return;
+   final Uri url=Uri.parse("https://dle.rae.es/").buildUpon().appendPath(word).build();
+   runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,url));}catch(Exception ignored){notifyUser("No hay navegador disponible.");}});
+  }
+  @JavascriptInterface public void updates(){
+   runOnUiThread(()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/TC-KANE/witchreader/releases/latest")));}catch(Exception ignored){notifyUser("No hay navegador disponible.");}});
+  }
+  @JavascriptInterface public boolean canVerify(){return getSystemService(android.app.KeyguardManager.class).isDeviceSecure();}
+  @JavascriptInterface public void verify(){
+   runOnUiThread(()->{try{
+    Intent prompt=getSystemService(android.app.KeyguardManager.class).createConfirmDeviceCredentialIntent("WitchReader","Desbloquear perfil");
+    if(prompt!=null)startActivityForResult(prompt,701);
+   }catch(Exception ignored){notifyUser("Usá el PIN de tu perfil.");}});
+  }
+ }
+ public static class ResumeWidget extends android.appwidget.AppWidgetProvider {
+  @Override public void onUpdate(android.content.Context ctx,android.appwidget.AppWidgetManager manager,int[] ids){
+   android.widget.RemoteViews views=new android.widget.RemoteViews(ctx.getPackageName(),ctx.getResources().getIdentifier("resume_widget","layout",ctx.getPackageName()));
+   Intent intent=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("resume",true);
+   views.setOnClickPendingIntent(android.R.id.text1,android.app.PendingIntent.getActivity(ctx,72,intent,android.app.PendingIntent.FLAG_IMMUTABLE|android.app.PendingIntent.FLAG_UPDATE_CURRENT));
+   manager.updateAppWidget(ids,views);
+  }
+ }
+
+ private android.speech.tts.TextToSpeech engine;
+ private boolean voiceReady;
+ private volatile boolean useVolume;
+ private String waiting;
+ private void speakLocal(){
+  if(waiting==null||!voiceReady)return;
+  android.speech.tts.TextToSpeech speaker=engine;
+  java.util.Set<android.speech.tts.Voice> voices=speaker.getVoices();
+  android.speech.tts.Voice best=null;
+  if(voices!=null)for(android.speech.tts.Voice voice:voices){
+   if(!voice.getLocale().getLanguage().equals("es")||voice.isNetworkConnectionRequired()
+      ||voice.getFeatures().contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))continue;
+   if(best==null||voice.getLocale().equals(java.util.Locale.getDefault()))best=voice;
+  }
+  String text=waiting;waiting=null;
+  if(best==null||speaker.setVoice(best)<0){notifyUser("Instalá una voz local en español en los ajustes del teléfono.");return;}
+  speaker.stop();
+  for(int i=0;i<text.length();){
+   int end=Math.min(i+1800,text.length()),space=text.lastIndexOf(' ',end);
+   if(end<text.length()&&space>i)end=space;
+   if(speaker.speak(text.substring(i,end),android.speech.tts.TextToSpeech.QUEUE_ADD,null,"wr"+i)<0){notifyUser("La voz no está disponible.");break;}
+   i=end;
+  }
+ }
+ public final class Comfort {
+  @JavascriptInterface public void orient(int mode){
+   runOnUiThread(()->setRequestedOrientation(mode==1?1:mode==2?0:-1));
+  }
+  @JavascriptInterface public void volume(boolean value){useVolume=value;}
+  @JavascriptInterface public void read(String text){
+   runOnUiThread(()->{
+    waiting=null;
+    if(engine!=null)engine.stop();
+    if(text.isEmpty())return;
+    waiting=text;
+    if(engine!=null){speakLocal();return;}
+    engine=new android.speech.tts.TextToSpeech(MainActivity.this,status->runOnUiThread(()->{
+     if(engine==null)return;
+     voiceReady=status==android.speech.tts.TextToSpeech.SUCCESS;
+     if(voiceReady)speakLocal();
+     else{engine.shutdown();engine=null;waiting=null;notifyUser("Revisá el motor de lectura en los ajustes del teléfono.");}
+    }));
+   });
+  }
+  @JavascriptInterface public void exportNotes(String text,String format){
+   if(text.length()>10000000){runOnUiThread(()->notifyUser("El archivo es demasiado grande."));return;}
+   runOnUiThread(()->{
+    boolean doc=format.equals("docx");
+    byte[] bytes;
+    try{bytes=doc?Base64.decode(text,Base64.NO_WRAP):text.getBytes("UTF-8");}catch(Exception e){notifyUser("No se pudo preparar el archivo.");return;}
+    notesFile=bytes;
+    Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+     .setType(doc?"application/vnd.openxmlformats-officedocument.wordprocessingml.document":"text/markdown")
+     .putExtra(Intent.EXTRA_TITLE,doc?"Cuaderno.docx":"Cuaderno.md");
+    try{startActivityForResult(save,48);}catch(Exception ex){notesFile=null;notifyUser("No se pudo abrir el selector.");}
+   });
+  }
+ }
+ private byte[] notesFile;
+ @Override public boolean dispatchKeyEvent(android.view.KeyEvent event){
+  int key=event.getKeyCode();
+  if(useVolume&&(key==24||key==25)){
+   if(event.getAction()==0&&event.getRepeatCount()==0)web.evaluateJavascript("window.wrTurn?.("+(key==25?1:-1)+")",null);
+   return true;
+  }
+  return super.dispatchKeyEvent(event);
+ }
+ @Override protected void onPause(){waiting=null;if(engine!=null)engine.stop();super.onPause();}
+
  private final StringBuilder journal=new StringBuilder();
  private ValueCallback<Uri[]> pending;
  private static final String HOME="https://appassets.androidplatform.net/WitchReader.html";
@@ -122,7 +226,9 @@ public final class MainActivity extends Activity {
   setContentView(web);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+  web.addJavascriptInterface(new Comfort(),"ReaderComfort");
   web.addJavascriptInterface(new DeviceBooks(),"DeviceBooks");
+  web.addJavascriptInterface(new WitchDevice(),"WitchDevice");
   web.addJavascriptInterface(new ReaderFiles(),"ReaderFiles");
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){return true;}
@@ -137,7 +243,7 @@ public final class MainActivity extends Activity {
     Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
     pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
     if(params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE)
-     pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","application/epub+zip","application/octet-stream","application/zip"});
+     pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/pdf","application/epub+zip","text/plain","application/x-fictionbook+xml","application/xml","text/xml","application/x-mobipocket-ebook","application/octet-stream","application/zip"});
     try{startActivityForResult(pick,10);}catch(Exception ex){cb.onReceiveValue(null);pending=null;}
     return true;
    }
@@ -146,7 +252,17 @@ public final class MainActivity extends Activity {
  }
  private void notifyUser(String text){android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_LONG).show();}
  @Override protected void onActivityResult(int code,int result,Intent data){
-  super.onActivityResult(code,result,data);if(code==12){permissionResult();return;}
+  super.onActivityResult(code,result,data);
+  if(code==701){if(result==RESULT_OK)web.evaluateJavascript("window.witchUnlock?.()",null);return;}
+  if(code==12){permissionResult();return;}
+  if(code==48){
+   if(result==RESULT_OK&&data!=null&&data.getData()!=null&&notesFile!=null){
+    try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+     out.write(notesFile);notifyUser("Cuaderno guardado.");
+    }catch(Exception ex){notifyUser("No se pudo guardar el cuaderno.");}
+   }
+   notesFile=null;return;
+  }
   if(code==11){
    if(result==RESULT_OK&&data!=null&&data.getData()!=null){
     try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
@@ -165,5 +281,5 @@ public final class MainActivity extends Activity {
   pending.onReceiveValue(list.isEmpty()?null:list.toArray(new Uri[0]));pending=null;
  }
  @Override public void onBackPressed(){web.evaluateJavascript("!!(window.readerBack && window.readerBack())",result->{if(!"true".equals(result))finish();});}
- @Override protected void onDestroy(){scanner.destroy();web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){if(engine!=null){engine.shutdown();engine=null;}scanner.destroy();web.destroy();super.onDestroy();}
 }
