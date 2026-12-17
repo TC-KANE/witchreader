@@ -1,3 +1,4 @@
+import {poster,share} from './year'
 import {profiles,profile as localId} from './space'
 // Reading time is kept in the original journal. Additional counters are local,
 // keyed by date and opaque book id, so deleting a book also hides its metadata.
@@ -25,11 +26,11 @@ function style(){
 .insights .miniRow button{flex:1;min-width:0}
 .journal .insights input,.journal .insights textarea{display:block;min-width:0;width:100%;margin-top:4px;font-size:14px;letter-spacing:0}
 .journal .insights label{display:block;font-size:12px;letter-spacing:0;color:var(--muted);margin:10px 0}
-.journal .insights button,#details .journal .insights button{margin:0;min-height:42px;padding:6px 9px;font-size:12px;line-height:1.4;white-space:normal}
+.journal .insights button,:is(#details,#profile) .journal .insights button{margin:0;min-height:42px;padding:6px 9px;font-size:12px;line-height:1.4;white-space:normal}
 .insights .balance{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 8px}
 .insights .balance .miniRow{margin:0 0 7px;font-size:12px;gap:2px;flex-wrap:wrap}
 .insights .balance .miniRow b{font-size:13px}
-#details .journal .insights small,.journal .insights .balance small{margin:5px 0 0;display:block;color:var(--muted);font-size:11px}
+:is(#details,#profile) .journal .insights small,.journal .insights .balance small{margin:5px 0 0;display:block;color:var(--muted);font-size:11px}
 .insights .balance>div{min-width:0}
 @media(max-width:480px){.insights .balance .miniRow{display:grid}.insights .balance .miniRow b{text-align:left;font-size:18px}}
 #details .insights .balance .miniRow{display:grid}
@@ -44,16 +45,14 @@ function style(){
 .insights .month [aria-current]{outline:1px solid var(--pink)}
 .insights .monthHeader{display:grid;grid-template-columns:42px 1fr 42px;gap:5px;text-align:center;align-items:center}
 .insights .monthHeader b{text-transform:capitalize}
-.insights .yearCard{background:linear-gradient(130deg,#48111d,#1f1018);padding:18px;color:#fff;border-radius:14px;margin:10px 0 14px;font-size:13px}
-.insights .yearCard b{font-size:21px;display:block;margin:10px 0}
-.insights .yearCard small{color:#f7bac6;letter-spacing:1px;font-weight:700}
-.insights .yearCard div{margin-top:5px}
+.insights .yearCard{display:block;width:min(100%,340px);height:auto;margin:14px auto;border-radius:15px}
+.insights img.portrait{object-fit:cover}
 .insights textarea{height:150px;padding:10px;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:10px}
-#details .journal .metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
-#details .journal .metrics>div{padding:12px}
-#details .journal .metrics strong{display:block;letter-spacing:normal;font-size:16px}
-#details .journal .weekly{grid-template-columns:repeat(7,minmax(0,1fr));padding:10px 4px}
-#details .journal .weekly small{font-size:10px}
+:is(#details,#profile) .journal .metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+:is(#details,#profile) .journal .metrics>div{padding:12px}
+:is(#details,#profile) .journal .metrics strong{display:block;letter-spacing:normal;font-size:16px}
+:is(#details,#profile) .journal .weekly{grid-template-columns:repeat(7,minmax(0,1fr));padding:10px 4px}
+:is(#details,#profile) .journal .weekly small{font-size:10px}
 `
  document.head.append(sheet)
 }
@@ -160,27 +159,40 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    try{localStorage.setItem(personKey,JSON.stringify(next))}catch{notice.textContent='No queda espacio para guardar el perfil.';return}
    person=next;intro.remove();more.remove();render(journal,items)
   },'primary')
+  const preview=el('img','','portrait')
+  preview.alt='Vista previa de tu foto';preview.hidden=true
+  async function resize(url){
+   save.disabled=picker.disabled=remove.disabled=true
+   try{
+    const image=new Image();image.src=url;await image.decode()
+    const canvas=el('canvas');canvas.width=canvas.height=320
+    const w=image.naturalWidth,h=image.naturalHeight,size=Math.min(w,h)
+    if(!size)throw Error()
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#261820';ctx.fillRect(0,0,320,320)
+    ctx.imageSmoothingQuality='high'
+    ctx.drawImage(image,(w-size)/2,(h-size)/2,size,size,0,0,320,320)
+    photo=canvas.toDataURL('image/jpeg',.89)
+    preview.src=photo;preview.hidden=false
+    notice.textContent='Foto ajustada. Tocá Guardar perfil para confirmarla.'
+   }catch{notice.textContent='No se pudo leer esta foto. Probá con otra imagen.'}
+   finally{if(url.startsWith('blob:'))URL.revokeObjectURL(url);save.disabled=picker.disabled=remove.disabled=false}
+  }
   const picker=action('Elegir foto',()=>{
    const input=el('input');input.type='file';input.accept='image/*'
-   input.onchange=async()=>{
-    const file=input.files[0]
-    if(!file)return
-    save.disabled=true
-    const url=URL.createObjectURL(file)
-    try{
-     if(file.size>15*1024*1024||!/^image\/(?:jpeg|png|webp|avif)$/.test(file.type))throw Error()
-     const image=new Image();image.src=url;await image.decode()
-     const canvas=document.createElement('canvas');canvas.width=canvas.height=160
-     const size=Math.min(image.width,image.height)
-     canvas.getContext('2d').drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,160,160)
-     photo=canvas.toDataURL('image/jpeg',.82);notice.textContent='Foto lista para guardar.'
-    }catch{notice.textContent='Elegí una imagen JPG, PNG, WebP o AVIF de hasta 15 MB.'}
-    finally{URL.revokeObjectURL(url);save.disabled=false}
+   input.onchange=()=>{if(input.files[0])resize(URL.createObjectURL(input.files[0]))}
+   window.avatarReady=data=>{
+    delete window.avatarReady
+    save.disabled=picker.disabled=remove.disabled=false
+    if(data)resize(data)
+    else if(data===false){notice.textContent='Probá abrir la foto con el selector de archivos.';input.click()}
    }
-   input.click()
+   if(window.WitchDevice?.pickAvatar?.())save.disabled=picker.disabled=remove.disabled=true
+   else{delete window.avatarReady;input.click()}
   })
-  controls.append(picker,action('Quitar foto',()=>{photo='';notice.textContent='Guardá para quitar la foto.'}))
-  edit.append(nameLabel,controls,...fields.map(([field])=>field),notice,save)
+  const remove=action('Quitar foto',()=>{photo='';preview.hidden=true;notice.textContent='Guardá para quitar la foto.'})
+  controls.append(picker,remove)
+  edit.append(nameLabel,controls,preview,...fields.map(([field])=>field),notice,save)
   const calendar=section(more,'Calendario de lectura')
   let month=new Date(today.getFullYear(),today.getMonth(),1)
   const daysGrid=el('div','','month'),monthName=el('b'),monthBar=el('div','','monthHeader')
@@ -212,8 +224,8 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
   for(const [title,value] of [['Autores más leídos',top('author')],['Géneros más leídos',top('genres')]])if(value)counts.append(row(title,value))
   counts.append(el('small','Se cuentan las vistas de al menos dos segundos desde esta actualización, incluidas las relecturas. El ritmo usa el tiempo de los días con vistas. Autores y géneros dependen de los datos de cada obra.'))
   for(const [label,earned] of [['Primer día de lectura',dates.length>0],['Una semana seguida',streak.best>=7],[unit+' vistas · 100',pages>=100],['Diez horas de lectura',seconds('')>=36000]])counts.append(row(label,earned?'✓ Logrado':'En curso'))
-  const annual=section(more,'Mi año en lecturas')
-  const years=el('select'),card=el('div','','yearCard'),fallback=el('textarea'),status=el('small')
+  const annual=section(more,'Mi año de lectura')
+  const years=el('select'),card=el('canvas','','yearCard'),fallback=el('textarea'),status=el('small')
   years.setAttribute('aria-label','Año del resumen')
   for(const y of new Set([year,...dates.map(k=>k.slice(0,4)).reverse()]))years.add(new Option(y,y))
   let summary=''
@@ -223,15 +235,18 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    const lines=[daysLabel(readDays.length)+' con lectura','Mejor racha de '+daysLabel(streakAt(readDays).best)]
    if(views(y))lines.push(views(y)+' '+unit.toLowerCase()+' vistas')
    const title=brand+' · '+y,headline=duration(seconds(y))+' de lectura'
-   card.replaceChildren(el('small',title),el('b',headline),...lines.map(l=>el('div',l)))
-   summary=[title,headline,...lines].join('\n')
+   const url='https://github.com/TC-KANE/'+(manga?'WitchManga':'witchreader-downloads')+'/releases/latest/download/'+brand+'.apk'
+   summary=[title,headline,...lines,'Descargá '+brand+' para Android · '+url].join('\n')
+   card.setAttribute('role','img');card.setAttribute('aria-label',summary)
+   poster(card,{year:y,brand,headline:duration(seconds(y)),days:readDays.length,streak:streakAt(readDays).best,views:views(y),unit,url,
+    months:Array.from({length:12},(_,i)=>seconds(y+'-'+String(i+1).padStart(2,'0')))})
    fallback.hidden=true;status.textContent=''
   }
-  years.onchange=refresh;refresh()
+  years.onchange=refresh
+  annual.ontoggle=()=>{if(annual.open)refresh()}
   annual.append(years,card,action('Compartir resumen',async()=>{
    try{
-    if(navigator.share)return await navigator.share({text:summary})
-    await navigator.clipboard.writeText(summary);status.textContent='Resumen copiado.'
+    status.textContent=await share(card,summary,(manga?'WitchManga':'WitchReader')+'-'+years.value+'.png')
    }catch(e){
     if(e.name==='AbortError')return
     fallback.value=summary;fallback.hidden=false;fallback.select();status.textContent='Copiá el texto para compartirlo.'

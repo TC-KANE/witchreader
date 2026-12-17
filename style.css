@@ -88,7 +88,8 @@ nav{justify-content:center;border-top:1px solid var(--border)}#pos{width:70px;pa
 
 nav{position:relative}progress{position:absolute;top:-4px;width:100%;height:4px;accent-color:var(--accent);left:0;border:0}progress::-webkit-progress-bar{background:#39252d}progress::-webkit-progress-value{background:var(--accent)}
 #pct,.card em{color:var(--pink)}.card em{display:block;margin-top:12px;font:500 11px Montserrat}
-#cite{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:3}
+#selectionTools{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:6px;padding:6px;background:var(--panel,#20191e);border-radius:16px;box-shadow:0 6px 24px #0005;max-width:96vw}
+#selectionTools button{min-height:44px;padding:0 15px}
 textarea{display:block;width:100%;min-height:110px;border:1px solid #704050;border-radius:10px;background:var(--surface);padding:12px;font:inherit;resize:vertical}
 aside{border-top:1px solid #48333d;margin-top:16px;padding-top:16px;text-align:left}
 aside p{white-space:pre-wrap;margin:8px 0}aside div{display:flex;gap:6px}

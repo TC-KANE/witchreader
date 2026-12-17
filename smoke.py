@@ -42,6 +42,11 @@ for title in ['El jardín','La luna']:
  t.click('#next');t.wait_for_timeout(400)
  print(t.locator('#reader').inner_text()[:130])
  t.locator('.textLayer span,article p').first.evaluate('(e)=>{const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r)}')
+ expect(t.locator('#selectionTools button')).to_have_text(['Guardar','Consultar'])
+ assert t.evaluate("!document.querySelector('#viewport').dispatchEvent(new MouseEvent('contextmenu',{cancelable:true}))")
+ t.evaluate("window.open=(url)=>{window.lookupURL=url}")
+ t.click('#lookup')
+ assert t.evaluate("window.lookupURL.startsWith('https://dle.rae.es/')")
  t.click('#cite');t.click('.palette button:nth-child(3)');t.click('#details .primary');t.click('#notes');t.fill('textarea','Mi nota');t.click('#details .primary')
  t.reload();t.locator('.card').filter(has_text=title).click();t.wait_for_timeout(500)
  assert t.input_value('#pos')=='2'

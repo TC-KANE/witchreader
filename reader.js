@@ -173,7 +173,7 @@ async function openBook(b){
  suggestNext=!b.finished;b.pending=false;b.added??=b.time;b.lastRead=Date.now()
  log.begin();active=b;comfortUI.enter();b.count=book.count;b.time=Date.now()
  if(b.manualType==null&&!b.study){b.study=await classify(book,b.title);b.manualType=false}
- $('home').hidden=true;$('reader').hidden=false;$('title').textContent=b.title
+ window.WitchDevice?.readingMode?.(true);$('home').hidden=true;$('reader').hidden=false;$('title').textContent=b.title
  await show(b.page,b.offset)
  }catch(e){console.warn(e);toast('No se pudo recuperar la copia local.')}
  finally{busy=false}
@@ -270,7 +270,7 @@ async function show(page,offset=0,direction=0,speed=0){
  page=Math.max(1,Math.min(b.count,Math.round(page)||1))
  if(!direction){motion.cancel();gesture=null;queued=0}
  const token=++epoch
- rendering=true;$('cite').hidden=true
+ rendering=true;$('selectionTools').hidden=true
  try{
  const content=await prepare(page)
  if(epoch!==token)return
@@ -329,7 +329,7 @@ function back(){
  comfortUI.leave()
  const closedBook=active
  ++epoch;rendering=false;clearPages();book?.doc?.destroy();active=book=null;view.replaceChildren()
- $('reader').hidden=$('cite').hidden=true;$('home').hidden=false;list();if(suggestNext)shelf.suggest(closedBook);return true
+ $('reader').hidden=$('selectionTools').hidden=true;window.WitchDevice?.readingMode?.(false);$('home').hidden=false;list();if(suggestNext)shelf.suggest(closedBook);return true
 }
 window.readerBack=back;$('back').onclick=back
 onkeydown=e=>{if(!active||modal.open||e.target.tagName==='INPUT')return
@@ -344,13 +344,13 @@ onresize=()=>{clearTimeout(resize);const original=active;resize=setTimeout(()=>{
 let selection
 document.addEventListener('selectionchange',()=>{
  const s=getSelection()
- if(!active||modal.open||!s.rangeCount||!s.toString().trim()||!view.contains(s.anchorNode)||!view.contains(s.focusNode)){$('cite').hidden=true;return}
+ if(!active||modal.open||!s.rangeCount||!s.toString().trim()||!view.contains(s.anchorNode)||!view.contains(s.focusNode)){$('selectionTools').hidden=true;return}
  const r=s.getRangeAt(0),prefix=document.createRange()
  const root=r.startContainer.parentElement.closest('[data-page]')||view
- if(!root.contains(r.endContainer)){$('cite').hidden=true;return}
+ if(!root.contains(r.endContainer)){$('selectionTools').hidden=true;return}
  prefix.selectNodeContents(root);prefix.setEnd(r.startContainer,r.startOffset)
  selection={page:Number(root.dataset.page)||active.page,offset:active.offset,start:prefix.toString().length,text:r.toString(),quote:true}
- $('cite').hidden=false
+ $('selectionTools').hidden=false
 })
 function highlight(){
  if(!CSS.highlights)return
@@ -378,7 +378,7 @@ function highlight(){
  }
  quoteStyle.textContent=rules
 }
-$('cite').onpointerdown=e=>e.preventDefault()
+$('selectionTools').onpointerdown=e=>e.preventDefault()
 const quoteStyle=el('style');document.head.append(quoteStyle)
 const colors=[['Baja','#a6e7bb'],['Media','#ffe392'],['Alta','#ffa6ac']]
 function quoteColor(n){return typeof n.color==='string'&&/^#[a-f0-9]{6}$/i.test(n.color)?n.color:colors[1][1]}
@@ -405,16 +405,20 @@ function colorDialog(note,edit=false){
   const before=active.notes
   active.notes=edit?before.map(n=>n===note?{...n,color:chosen}:n):[{...note,color:chosen},...before]
   if(!save(active)){active.notes=before;modal.close();return}
-  getSelection().removeAllRanges();highlight();$('cite').hidden=true
+  getSelection().removeAllRanges();highlight();$('selectionTools').hidden=true
   if(edit)notebook()
   else{modal.close();toast('Cita guardada en tu cuaderno.')}
  },'primary'))
- const word=note.text.trim()
- if(/^[\p{L}\p{M}-]{1,80}$/u.test(word))details.append(action('Consultar en el diccionario de la RAE ↗',()=>{
+}
+view.addEventListener('contextmenu',e=>{if(active&&!modal.open)e.preventDefault()})
+$('lookup').onclick=()=>{
+ if(!selection)return
+ let word=selection.text.trim().replace(/\s+/g,' ')
+ if(word.length>80)word=prompt('¿Qué querés consultar en la RAE?',word.slice(0,80))?.trim()
+ if(!word||word.length>80)return toast('Elegí hasta 80 caracteres.')
   if(window.WitchDevice)WitchDevice.dictionary(word)
   else if(window.readerScanKey)fetch('/dictionary?q='+encodeURIComponent(word),{method:'POST',headers:{'X-Reader':window.readerScanKey}}).then(r=>{if(!r.ok)toast('No se pudo abrir el navegador.')})
   else window.open('https://dle.rae.es/'+encodeURIComponent(word),'_blank','noopener,noreferrer')
- }))
 }
 $('cite').onclick=()=>{
  if(!selection)return
@@ -635,7 +639,7 @@ view.addEventListener('touchend',e=>{
  }else stopDrag()
 },{passive:false})
 view.addEventListener('click',e=>{
- if(comfortUI.drawing()||performance.now()<ignoreClick||!active||!getSelection().isCollapsed||e.target.closest('a')||!$('cite').hidden)return
+ if(comfortUI.drawing()||performance.now()<ignoreClick||!active||!getSelection().isCollapsed||e.target.closest('a')||!$('selectionTools').hidden)return
  toggleFocus()
 })
 const norm=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')

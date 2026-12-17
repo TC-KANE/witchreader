@@ -23,11 +23,11 @@ El límite es de 128 MB por archivo. WitchReader comprueba el contenido al impor
 
 ## Durante la lectura
 
-En la versión 1.6.0 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
+En la versión 1.6.1 para PC, **Libro abierto** muestra dos páginas consecutivas en ventanas amplias. Las flechas pasan de a dos. Hacé clic en la página que quieras usar para una nota o un marcador. Para ver una sola, elegí **Ajustes de lectura → Una página**. En ventanas angostas, la lectura se adapta automáticamente.
 
 Deslizá el dedo hacia los lados para cambiar de página. Un toque oculta o muestra los controles. En la computadora también podés usar las flechas. Desde la rueda de ajustes podés cambiar el tamaño y elegir un fondo claro, sepia o nocturno.
 
-Para guardar una cita, seleccioná un fragmento de texto. Elegí verde para prioridad baja, amarillo para media, rojo para alta o tu propio color. Encontrá tus citas, marcadores y notas en el cuaderno de cada libro.
+Al seleccionar texto, tocá **Guardar** para crear una cita o **Consultar** para buscarlo en el diccionario de la RAE. Elegí verde para prioridad baja, amarillo para media, rojo para alta o tu propio color. Encontrá tus citas, marcadores y notas en el cuaderno de cada libro.
 
 ## Tus archivos
 
@@ -59,3 +59,5 @@ En Ajustes → **Perfiles, copias y WitchLink** podés cambiar el color de acent
 Se guardan hasta siete copias diarias locales de datos de lectura mientras usás la app. La desinstalación borra esas copias. Los archivos de libros e imágenes no se transfieren. Importá los mismos libros en el otro equipo antes de combinar.
 
 WitchLink permite llevar los avances, las notas y los favoritos en un archivo cifrado. Conservá la clave por separado. Podés leer un QR desde una foto. En equipos compatibles podés intercambiar copias manualmente mediante una carpeta compartida. El enlace directo por Wi-Fi es experimental, necesita WebRTC y permiso de red. Verificá que los códigos coincidan en ambos dispositivos antes de enviar datos. Si la red impide la conexión, usá el archivo cifrado.
+
+En **Mi perfil** elegí una foto y revisá el recorte cuadrado antes de guardar. **Mi año de lectura** genera una imagen con estadísticas y un QR de descarga para Android. Podés compartirla con el enlace a la APK. El resumen omite tu nombre, tu foto y los títulos que leíste.
