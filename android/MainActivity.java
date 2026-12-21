@@ -83,9 +83,15 @@ public final class MainActivity extends Activity {
    }catch(Exception e){return false;}
   }
   @JavascriptInterface public void readingWidget(String title,String detail,int progress){
+   readingWidgetArtwork(title,detail,progress,"");
+  }
+  @JavascriptInterface public void readingWidgetArtwork(String title,String detail,int progress,String artwork){
+   if(title==null)title=""; if(detail==null)detail="";
+   progress=Math.max(0,Math.min(100,progress));
+   if(title.isEmpty()||artwork==null||artwork.length()>150000)artwork="";
    android.content.Context ctx=MainActivity.this.getApplicationContext();
    android.appwidget.AppWidgetManager manager=android.appwidget.AppWidgetManager.getInstance(ctx);
-   ctx.getSharedPreferences("reading",0).edit().putString("title",title).putString("detail",detail).putInt("percent",progress).apply();
+   ctx.getSharedPreferences("reading",0).edit().putString("title",title).putString("detail",detail).putInt("percent",progress).putString("artwork",artwork).apply();
    for(ResumeWidget provider:new ResumeWidget[]{new ResumeWidget(),new ReadingCard()}){
     int[] ids=manager.getAppWidgetIds(new android.content.ComponentName(ctx,provider.getClass()));
     if(ids.length>0)provider.onUpdate(ctx,manager,ids);
@@ -118,6 +124,15 @@ public final class MainActivity extends Activity {
    String title=prefs.getString("title","");
    int progress=prefs.getInt("percent",0);
    views.setTextViewText(android.R.id.title,title.isEmpty()?"Seguir leyendo":title);
+   int artId=ctx.getResources().getIdentifier("widget_art","id",ctx.getPackageName());
+   views.setImageViewResource(artId,ctx.getResources().getIdentifier("open_book","drawable",ctx.getPackageName()));
+   String artwork=prefs.getString("artwork","");
+   if(!title.isEmpty()&&!artwork.isEmpty())try{
+    byte[] bytes=android.util.Base64.decode(artwork,android.util.Base64.DEFAULT);
+    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+    if(bitmap!=null)views.setImageViewBitmap(artId,bitmap);
+   }catch(Exception ignored){}
+   views.setTextViewText(android.R.id.text2,"WitchReader");
    if(this instanceof ReadingCard){
     views.setTextViewText(android.R.id.summary,title.isEmpty()?"Abrir WitchReader":prefs.getString("detail","")+" · "+progress+"%");
     views.setProgressBar(android.R.id.progress,100,progress,false);

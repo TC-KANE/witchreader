@@ -33,7 +33,7 @@ async function snapshot(force=false){
  for(const k of Object.keys(db))if(/^(wr|wm)-(days|insights|person)$/.test(k))records[k]=db.getItem(k)
  await store(day%7,{at:Date.now(),records});db.lastCopy=day
 }
-export function extras({el,dialog,action,toast,backup,books,active,openBook,settings}){
+export function extras({el,dialog,action,toast,backup,books,covers,active,openBook,settings}){
  const input=(label,type='text')=>{const e=el('input');e.placeholder=label;e.type=type;e.setAttribute('aria-label',label);e.style.cssText='width:100%;margin:6px 0';return e}
  const back=()=>action('Volver',menu)
  function people(){
@@ -122,13 +122,39 @@ export function extras({el,dialog,action,toast,backup,books,active,openBook,sett
   const snap=()=>snapshot().catch(()=>{})
   setTimeout(snap,3000);setInterval(snap,600000)
   const latest=()=>[...books.values()].filter(b=>b.started&&!b.finished&&!b.adult&&b.state!=='drop').sort((a,b)=>b.time-a.time)[0]
-  let previous=''
+  let previous='',artSource='',artData='',pendingArt=''
   window.refreshReading=()=>{
    if(!window.WitchDevice?.readingWidget)return
    const b=db.lockPIN?null:latest()
    const data=b?[String(b.title||'Seguir leyendo').slice(0,160),String(b.chapter?.label||('Página '+b.page+' de '+b.count)).slice(0,90),b.chapter&&b.history?.[b.chapter.id]?.done?100:Math.max(1,Math.min(99,Math.round(100*b.page/b.count)||1))]:['','',0]
-   const signature=JSON.stringify(data)
-   if(signature!==previous){window.WitchDevice.readingWidget(...data);previous=signature}
+   const source=b?covers?.get(b.id)||'':''
+   if(source!==artSource){artSource=source;artData=''}
+   const signature=JSON.stringify([data,source,artData])
+   if(signature!==previous){
+    if(window.WitchDevice.readingWidgetArtwork)window.WitchDevice.readingWidgetArtwork(...data,artData)
+    else window.WitchDevice.readingWidget(...data)
+    previous=signature
+   }
+   // Only cached local artwork; never fetch a cover for the home screen or disclose a locked title.
+   if(source&&!artData&&pendingArt!==source&&window.WitchDevice.readingWidgetArtwork){
+    pendingArt=source
+    const image=new Image()
+    image.onload=()=>{
+     if(pendingArt===source)pendingArt=''
+     if(db.lockPIN||artSource!==source||covers?.get(latest()?.id)!==source)return
+     try{
+      const canvas=document.createElement('canvas')
+      const scale=Math.min(1,192/Math.max(image.naturalWidth,image.naturalHeight))
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale))
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+      artData=canvas.toDataURL('image/jpeg',0.80).split(',')[1]||''
+      if(artData)window.refreshReading()
+     }catch{}
+    }
+    image.onerror=()=>{if(pendingArt===source)pendingArt=''}
+    image.src=source
+   }
   }
   window.refreshReading()
   const resume=()=>{

@@ -1,12 +1,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
  android:id="@android:id/text1" android:layout_width="match_parent" android:layout_height="match_parent"
  android:background="@drawable/resume_back" android:orientation="horizontal" android:gravity="center_vertical"
- android:paddingLeft="12dp" android:paddingRight="12dp">
- <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/icon" android:importantForAccessibility="no"/>
- <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginHorizontal="9dp" android:orientation="vertical">
-  <TextView android:id="@android:id/text2" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FF9AB4" android:textSize="11sp" android:textStyle="bold" android:text="WitchReader" android:maxLines="1" android:ellipsize="end"/>
-  <TextView android:id="@android:id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FFF4F7" android:textSize="14sp" android:textStyle="bold" android:text="Seguir leyendo" android:maxLines="1" android:ellipsize="end"/>
-  
+ android:paddingStart="10dp" android:paddingEnd="10dp">
+ <ImageView android:id="@+id/widget_art" android:layout_width="34dp" android:layout_height="36dp" android:background="@drawable/widget_cover_surface" android:scaleType="centerCrop" android:src="@drawable/open_book" android:importantForAccessibility="no"/>
+ <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:layout_marginEnd="6dp" android:orientation="vertical">
+  <TextView android:id="@android:id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" android:textColor="#FFF6F8" android:textSize="14sp" android:text="Seguir leyendo" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@android:id/text2" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:layout_marginTop="3dp" android:textColor="#E2BCCB" android:textSize="10sp" android:text="WitchReader" android:maxLines="1" android:ellipsize="end"/>
  </LinearLayout>
- <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="#FF7895" android:textSize="26sp" android:importantForAccessibility="no"/>
+ <ImageView android:layout_width="17dp" android:layout_height="17dp" android:src="@drawable/widget_resume_arrow" android:importantForAccessibility="no"/>
 </LinearLayout>
