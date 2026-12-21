@@ -61,13 +61,13 @@ export function extras({el,dialog,action,toast,backup,books,active,openBook,sett
    if(!/^\d{4,12}$/.test(pin.value)||pin.value!==again.value)return toast('Revisá que los dos PIN coincidan y tengan entre 4 y 12 números.')
    const salt=crypto.randomUUID()
    db.lockPIN=JSON.stringify({salt,hash:await derive(pin.value,salt)})
-   lock();toast('PIN guardado.')
+   window.refreshReading?.();lock();toast('PIN guardado.')
   },'primary')]
   if(db.lockPIN){
    if(window.WitchDevice?.canVerify())actions.push(action((db.deviceLock==='1'?'Desactivar':'Permitir')+' desbloqueo del dispositivo',async()=>{
     if(await valid()){db.deviceLock=db.deviceLock==='1'?'0':'1';lock()}
    }))
-   actions.push(action('Quitar bloqueo',async()=>{if(await valid()){delete db.lockPIN;delete db.deviceLock;menu()}}))
+   actions.push(action('Quitar bloqueo',async()=>{if(await valid()){delete db.lockPIN;delete db.deviceLock;window.refreshReading?.();menu()}}))
   }
   dialog(el('h2','Bloqueo del perfil'),el('p','Se pide al abrir o salir de la app. Protege el acceso en pantalla. Los archivos locales siguen sin cifrar. Guardá el PIN, no hay recuperación por correo.'),...(db.lockPIN?[old]:[]),pin,again,...actions,back())
  }
@@ -121,8 +121,18 @@ export function extras({el,dialog,action,toast,backup,books,active,openBook,sett
  return {menu,ready:()=>{
   const snap=()=>snapshot().catch(()=>{})
   setTimeout(snap,3000);setInterval(snap,600000)
+  const latest=()=>[...books.values()].filter(b=>b.started&&!b.finished&&!b.adult&&b.state!=='drop').sort((a,b)=>b.time-a.time)[0]
+  let previous=''
+  window.refreshReading=()=>{
+   if(!window.WitchDevice?.readingWidget)return
+   const b=db.lockPIN?null:latest()
+   const data=b?[String(b.title||'Seguir leyendo').slice(0,160),String(b.chapter?.label||('Página '+b.page+' de '+b.count)).slice(0,90),b.chapter&&b.history?.[b.chapter.id]?.done?100:Math.max(1,Math.min(99,Math.round(100*b.page/b.count)||1))]:['','',0]
+   const signature=JSON.stringify(data)
+   if(signature!==previous){window.WitchDevice.readingWidget(...data);previous=signature}
+  }
+  window.refreshReading()
   const resume=()=>{
-   const b=[...books.values()].filter(b=>b.started&&!b.finished&&!b.adult&&b.state!=='drop').sort((a,b)=>b.time-a.time)[0]
+   const b=latest()
    if(b&&!active()&&!document.querySelector('dialog[open]'))openBook(b)
   }
   window.resumeWitch=resume

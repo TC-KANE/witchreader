@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@android:id/text1" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:background="@drawable/resume_back" android:orientation="horizontal" android:gravity="center_vertical"
+ android:paddingLeft="12dp" android:paddingRight="12dp">
+ <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/icon" android:importantForAccessibility="no"/>
+ <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginHorizontal="9dp" android:orientation="vertical">
+  <TextView android:id="@android:id/text2" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FF9AB4" android:textSize="11sp" android:textStyle="bold" android:text="WitchReader" android:maxLines="1" android:ellipsize="end"/>
+  <TextView android:id="@android:id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:textColor="#FFF4F7" android:textSize="17sp" android:textStyle="bold" android:text="Seguir leyendo" android:maxLines="2" android:ellipsize="end"/>
+  <TextView android:id="@android:id/summary" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="#F2C0CD" android:textSize="12sp" android:text="Retomá donde quedaste"/>
+   <ProgressBar android:id="@android:id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="5dp" android:progressTint="#FF5077" android:progressBackgroundTint="#513041" android:max="100" android:progress="0"/>
+ </LinearLayout>
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="#FF7895" android:textSize="26sp" android:importantForAccessibility="no"/>
+</LinearLayout>

@@ -20,7 +20,7 @@ $('help').onclick=()=>dialog(el('h2','Cómo leer'),action('Exportar anotaciones 
 const books=new Map(),covers=new Map()
 let active,book,epoch=0,busy=false,available=true
 const key=b=>'witchreader:'+b.id
-function save(b){try{localStorage.setItem(key(b),JSON.stringify(b));return true}catch{toast('No se pudo guardar. Revisá el espacio disponible.');return false}}
+function save(b){try{localStorage.setItem(key(b),JSON.stringify(b));window.refreshReading?.();return true}catch{toast('No se pudo guardar. Revisá el espacio disponible.');return false}}
 const pct=b=>b.finished?100:b.started?Math.min(99,Math.max(1,Math.round(b.page*100/b.count))):0
 const progress=b=>b.started?'Pág. '+b.page+' de '+b.count+' · '+pct(b)+'%':'Sin empezar'
 function cover(b){
@@ -61,6 +61,7 @@ fav.onclick=()=>{
  list()
 }
 function list(){
+ window.refreshReading?.()
  $('organize').hidden=!books.size||section==='profile'
  const profile=$('profile')
  profile.hidden=section!=='profile'
