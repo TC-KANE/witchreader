@@ -314,3 +314,23 @@ nav{min-height:62px}
 #grid .card.stack .cover{box-shadow:3px -3px var(--border),6px -6px var(--pink)}
 #grid .card .pendingFlag{position:absolute;left:6px;top:6px;font-size:10px;color:#fff;background:#49111cf2;padding:4px 8px;border-radius:5px}
 .pendingFilter{margin:16px auto 0;padding:5px 15px;color:var(--pink)}
+
+/* Stable WitchUI section header and navigation geometry. */
+main>.row{display:grid;grid-template-columns:minmax(0,1fr) 46px 112px;align-items:center;gap:8px;min-height:68px}
+main>.row>div:first-child{min-width:0}
+main>.row #sectionTitle{line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main>.row #organize{grid-column:2;margin:0;width:46px;height:46px;min-height:46px}
+main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
+#shelf .tools{width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(90px,108px) 46px;min-height:46px;margin:0}
+#shelf .search,#shelf #filter,#fav{height:46px;min-height:46px}
+#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;height:calc(66px + env(safe-area-inset-bottom));min-height:0}
+#tabs button{max-width:none;width:100%;height:66px;min-height:0;line-height:1.2;white-space:nowrap;gap:5px}
+@media(max-width:600px){
+ main>.row{grid-template-columns:minmax(0,1fr) 46px 46px;min-height:58px;margin:24px 0 16px}
+ main>.row #more{width:46px;font-size:0;padding:0;gap:0}
+ main>.row #more svg{width:21px;height:21px}
+ main>.row #sectionTitle{font-size:clamp(21px,5.8vw,30px)}
+ #shelf .tools{grid-template-columns:minmax(0,1fr) minmax(82px,104px) 46px;gap:6px}
+ #tabs button{font-size:clamp(8px,2.65vw,12px)}
+}
+@media(min-width:601px){#tabs{grid-template-columns:repeat(5,minmax(0,240px));justify-content:center}}

@@ -29,7 +29,7 @@ function cover(b){
  return wrap
 }
 import {extras} from './extras'
-const device=extras({el,dialog,action,toast,backup,books,active:()=>active,openBook,settings})
+const device=extras({el,dialog,action,toast,backup,books,covers,active:()=>active,openBook,settings})
 const log=journal({active:()=>active,el,action,dialog,save,list,books,reading:()=>!!active&&!modal.open,visible:()=>true})
 const shelf=shelfTools({$,el,dialog,action,books,save,covers,cover,preview,list,toast,openBook})
 let section='all',suggestNext=false
