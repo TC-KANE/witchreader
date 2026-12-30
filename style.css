@@ -435,6 +435,7 @@ main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
  @supports(transition-behavior:allow-discrete){
   [data-w4] dialog{opacity:0;transform:translateY(5px);transition:opacity 150ms ease,transform 170ms var(--motion-ease),display 170ms allow-discrete,overlay 170ms allow-discrete}
   [data-w4] dialog[open]{opacity:1;transform:translateY(0);animation:none}
+  [data-w4] dialog:not([open]),[data-w4] dialog:not([open])::backdrop{pointer-events:none}
   @starting-style{[data-w4] dialog[open]{opacity:0;transform:translateY(5px)}}
   [data-w4] dialog::backdrop{opacity:0;transition:opacity 150ms ease,display 170ms allow-discrete,overlay 170ms allow-discrete}
   [data-w4] dialog[open]::backdrop{opacity:1}

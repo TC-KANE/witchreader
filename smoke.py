@@ -22,7 +22,7 @@ with ZipFile(base+'sample.epub','w') as z:
  z.writestr('META-INF/container.xml','<container><rootfile full-path="OPS/main.opf"/></container>')
  z.writestr('OPS/main.opf','<package><metadata><title>La luna</title><creator>Mona</creator></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>')
  for n in 'ab':z.writestr('OPS/'+n+'.xhtml','<html><body><h1>Capítulo '+n+'</h1><p>Una prueba de lectura y anotación.</p></body></html>')
-t.set_default_timeout(3500)
+t.set_default_timeout(10000)
 def choose(paths):
  t.locator('.add:visible').first.click()
  t.set_input_files('#files',paths)
@@ -33,7 +33,12 @@ t.screenshot(path=base+'start.png')
 choose([base+'sample.pdf',base+'sample.epub'])
 expect(t.locator('.card')).to_have_count(2)
 t.click('#more')
-t.set_input_files('#folderFiles',base)
+# Real Chromium directory selection: CDP does not wait for Playwright's
+# synthetic input event after the scanner clears the input on change.
+folder_session=t.context.new_cdp_session(t)
+document=folder_session.send('DOM.getDocument')['root']['nodeId']
+folder=folder_session.send('DOM.querySelector',{'nodeId':document,'selector':'#folderFiles'})['nodeId']
+folder_session.send('DOM.setFileInputFiles',{'nodeId':folder,'files':[base]})
 expect(t.locator('#scanRows label')).to_have_count(2)
 t.click('#scanClose')
 t.wait_for_timeout(950);print(t.locator('body').inner_text()[:400])

@@ -244,6 +244,7 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
   const b=read(),page=b.page
   const color=el('input');color.type='color';color.value='#e12c56';color.setAttribute('aria-label','Color del lápiz')
   const lines=[...b.ink?.[page]||[]]
+  getSelection()?.removeAllRanges();$('selectionTools').hidden=true
   modal.close();pen=true;root.classList.add('drawing');addInk()
   const layer=pageRoot().querySelector('.inkLayer')
   for(const other of view.querySelectorAll('.inkLayer'))if(other!==layer)other.style.pointerEvents='none'
