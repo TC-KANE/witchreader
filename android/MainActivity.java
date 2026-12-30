@@ -326,7 +326,7 @@ public final class MainActivity extends Activity {
     },type);
    }
   };
-  web.setBackgroundColor(0xff0a0908);
+  web.setBackgroundColor(0xff101217);
   web.setOnApplyWindowInsetsListener((v,insets)->{
    v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
    return insets.consumeSystemWindowInsets();

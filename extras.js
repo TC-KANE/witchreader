@@ -7,6 +7,7 @@ function accent(name){
  const style=document.documentElement.style
  if(colors[name])style.setProperty('--accent',colors[name])
  else style.removeProperty('--accent')
+ document.documentElement.dataset.accent=colors[name]?name:'Carmesí'
 }
 accent(db.ink)
 function vault(){
@@ -107,11 +108,11 @@ export function extras({el,dialog,action,toast,backup,books,covers,active,openBo
   for(const [name,color] of Object.entries(colors)){
    const swatch=action('',()=>{db.ink=name;accent(name);menu()})
    swatch.title=name;swatch.setAttribute('aria-label',name);swatch.setAttribute('aria-pressed',String(name===(db.ink||'Carmesí')))
-   swatch.style.cssText='background:'+(color||'#c22b49')+';border-radius:50%;width:42px;height:42px;padding:0;margin:2px'
+   swatch.style.cssText='background:'+(color||'#ac2346')+';border-radius:50%;width:42px;height:42px;padding:0;margin:2px'
    if(name===(db.ink||'Carmesí'))swatch.textContent='✓'
    row.append(swatch)
   }
-  dialog(el('h2','Mi dispositivo'),el('h3','Color de acento'),row,action('Perfil · '+profiles()[profile],people),action('Bloqueo del perfil',lock),action('Copias automáticas',copies),action('WitchLink · Transferir',witchLink),action('Última versión en GitHub ↗',update),el('small','Versión instalada · '+pkg.version),el('p','Ctrl + K para buscar · Ctrl + , para ajustes · F11 para pantalla completa en navegadores compatibles.'),action('Volver a ajustes',settings))
+  dialog(el('h2','Mi dispositivo'),el('h3','Color de acento'),row,action('Perfil · '+profiles()[profile],people),action('Bloqueo del perfil',lock),action('Copias automáticas',copies),action('WitchLink · Transferir',witchLink),action('Última versión en GitHub ↗',update),el('small','Versión instalada · '+pkg.version),el('small','Powered By The Covenant · WitchUI 4'),el('p','Ctrl + K para buscar · Ctrl + , para ajustes · F11 para pantalla completa en navegadores compatibles.'),action('Volver a ajustes',settings))
  }
  document.addEventListener('keydown',e=>{
   if(!e.ctrlKey||document.querySelector('dialog[open]'))return

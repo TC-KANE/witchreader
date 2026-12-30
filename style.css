@@ -334,3 +334,114 @@ main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
  #tabs button{font-size:clamp(8px,2.65vw,12px)}
 }
 @media(min-width:601px){#tabs{grid-template-columns:repeat(5,minmax(0,240px));justify-content:center}}
+
+/* WitchUI 4 · Shared product tokens. Reading paper and page geometry are independent. */
+:root[data-w4]{
+ color-scheme:dark;
+ --canvas:#101217;--sheet:#191c24;--lift:#242934;--edge:#353b49;--tone:#b7bfce;
+ --ink:#f5f6fa;--signal:#ffa6ba;--hot:#ac2346;--chosen:#392330;--round:15px;
+ --w4-shadow:0 8px 22px #0002;--bg:var(--canvas);--panel:var(--sheet);
+ --surface:var(--lift);--border:var(--edge);--accent:var(--hot);--muted:var(--tone);--pink:var(--signal);
+ --motion-duration:170ms;--motion-ease:cubic-bezier(.2,.75,.25,1);
+}
+:root[data-w4][data-mode=day]{
+ color-scheme:light;
+ --canvas:#f1f3f7;--sheet:#fff;--lift:#e9edf3;--edge:#cbd2de;--tone:#4d596b;
+ --ink:#182131;--signal:#87213d;--chosen:#f3dce5;--w4-shadow:0 8px 24px #25324a10;
+}
+:root[data-w4][data-mode=warm]{
+ color-scheme:light;
+ --canvas:#efe6d6;--sheet:#fff8eb;--lift:#f6ecdd;--edge:#d7c9b7;--tone:#665344;
+ --ink:#382b21;--signal:#87213d;--chosen:#f3dce5;--w4-shadow:0 8px 24px #382b2110;
+}
+:root[data-w4][data-amoled]{
+ --canvas:#000;--sheet:#101116;--lift:#1b1d24;--edge:#30333e;--tone:#b7bfce;--w4-shadow:none;
+}
+/* Keep the existing per-profile custom accent values and harmonize selection/contrast. */
+:root[data-w4][data-accent="Amatista"]{--signal:#d6b9ff;--chosen:#37274d}
+:root[data-w4][data-accent="Bosque"]{--signal:#8fe4ce;--chosen:#1b3935}
+:root[data-w4][data-accent="Océano"]{--signal:#a5d2ff;--chosen:#23394e}
+:root[data-w4][data-accent="Ámbar"]{--signal:#ffcf98;--chosen:#45301d}
+:root[data-w4]:is([data-mode=day],[data-mode=warm])[data-accent="Amatista"]{--signal:#69409c;--chosen:#e9dcf5}
+:root[data-w4]:is([data-mode=day],[data-mode=warm])[data-accent="Bosque"]{--signal:#125e4e;--chosen:#d4eee4}
+:root[data-w4]:is([data-mode=day],[data-mode=warm])[data-accent="Océano"]{--signal:#20558d;--chosen:#d9e8fb}
+:root[data-w4]:is([data-mode=day],[data-mode=warm])[data-accent="Ámbar"]{--signal:#854617;--chosen:#f8e4ce}
+
+[data-w4] body{font-family:Montserrat,system-ui,sans-serif}
+[data-w4] header,[data-w4] #tabs{background:var(--panel);border-color:var(--border)}
+[data-w4] :is(button,input,select,textarea){border-color:var(--border)}
+[data-w4] :is(button,input,select,textarea):focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+[data-w4] button:not(.primary):not(:disabled):is(:hover,:focus-visible){background:var(--chosen);border-color:var(--pink);color:var(--pink)}
+[data-w4] .primary,[data-w4] .primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-w4] .primary:hover{filter:brightness(1.06)}
+[data-w4] :is(.card,#empty,dialog,#formats,.metrics>div,.weekly){background:var(--panel);border-color:var(--border);border-radius:var(--round);box-shadow:var(--w4-shadow)}
+[data-w4] #empty{border-style:solid}
+[data-w4] :is(#home h1,#home h2,dialog h2){font-family:Lora,Georgia,serif;font-weight:400;letter-spacing:-.035em}
+[data-w4] :is(label,.bar strong span){color:var(--pink)}
+[data-w4] #home .bar strong{font-size:clamp(16px,3.5vw,22px)}
+[data-w4] #home .bar{height:70px}
+[data-w4] #home main{width:min(1150px,calc(100% - 28px))}
+[data-w4] main>.row{margin-top:32px}
+[data-w4] #sectionTitle{font-weight:400}
+[data-w4] .card{transition:border-color .16s,background-color .16s;min-width:0}
+[data-w4] .card:hover{background:var(--surface);border-color:var(--pink)}
+[data-w4] .cover{border-radius:9px}
+[data-w4] #details h2{padding:0 18px;line-height:1.35;margin-top:12px}
+[data-w4] #details h3{font-size:13px;color:var(--ink)}
+[data-w4] #details button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+[data-w4] #details .palette button[aria-pressed=true]{border-color:var(--pink);background:var(--surface);color:var(--ink)}
+[data-w4] #formats button[aria-pressed=true]{background:var(--chosen);color:var(--pink)}
+[data-w4] #close{background:var(--surface);border-color:var(--border)}
+[data-w4] #reader>header{background:var(--panel);border-color:var(--border)}
+[data-w4] #reader>nav,[data-w4] #meter{background:var(--reading)}
+[data-w4] #reader article strong{display:inline;font-size:inherit;letter-spacing:inherit}
+[data-w4] #toast{background:var(--panel);color:var(--ink);border-color:var(--border);box-shadow:0 8px 24px #0004}
+[data-w4] #tabs{height:calc(74px + env(safe-area-inset-bottom));gap:3px;padding:4px 5px calc(4px + env(safe-area-inset-bottom))}
+[data-w4] #tabs button{border:1px solid transparent;border-radius:12px;color:var(--muted);height:66px;min-width:0}
+[data-w4] #tabs button[aria-current]{background:var(--chosen);color:var(--pink)}
+[data-w4] #tabs button[aria-current]:before{display:none}
+[data-w4] #home{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+[data-w4] footer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;color:var(--muted);margin:26px 0}
+[data-w4] footer small{font-size:11px;white-space:nowrap}
+[data-w4] footer .privacyNote{display:flex;align-items:center;justify-content:center;flex-basis:100%;gap:7px;font-size:11px}
+[data-w4] footer .privacyNote svg{width:16px;height:16px}
+@media(max-width:600px){
+ [data-w4] #home .bar{height:64px;width:calc(100% - 24px)}
+ [data-w4] main>.row{margin-top:24px}
+ [data-w4] dialog:not(#scanner){width:min(94%,460px);padding:24px 17px}
+ [data-w4] #tabs button{font-size:clamp(8px,2.55vw,12px)}
+}
+@media(min-width:1000px){
+ [data-w4] #home{--rail:208px;padding-left:var(--rail);padding-bottom:24px}
+ [data-w4] #home #tabs{display:flex;flex-direction:column;top:0;bottom:0;right:auto;width:var(--rail);height:100dvh;justify-content:flex-start;align-items:stretch;padding:88px 11px 16px;gap:6px;border:0;border-right:1px solid var(--border)}
+ [data-w4] #home #tabs button{flex:0 0 48px;min-height:48px;height:48px;flex-direction:row;justify-content:flex-start;padding:0 11px;gap:10px;text-align:left;font-size:12px}
+ [data-w4] #home .bar{justify-content:flex-end}
+ [data-w4] #home .bar>strong{position:fixed;top:20px;left:14px;z-index:5;font-size:19px;letter-spacing:-.9px}
+ [data-w4] #home .bar>strong svg{width:34px;margin-right:6px}
+}
+
+/* Natural transitions; keep the reading surface stationary and accessible. */
+@keyframes w4-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes w4-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ [data-w4] button{transition:background-color 150ms,border-color 150ms,color 150ms,transform 150ms}
+ [data-w4] button:active:not(:disabled){transform:translateY(1px)}
+ [data-w4] #home:not([hidden])>main,[data-w4] #formats:not([hidden]){animation:w4-appear 170ms var(--motion-ease)}
+ [data-w4] #reader:not([hidden]),[data-w4] #toast:not([hidden]),[data-w4] #selectionTools:not([hidden]){animation:w4-fade 150ms ease-out}
+ [data-w4] .insights details[open]>*:not(summary){animation:w4-appear 160ms var(--motion-ease)}
+ [data-w4] #reader>header,[data-w4] #reader>nav{transition:opacity 180ms var(--motion-ease),visibility 0s}
+ [data-w4] #reader.focus>header,[data-w4] #reader.focus>nav{transition:opacity 180ms var(--motion-ease),visibility 0s 180ms}
+ [data-w4] dialog[open]{animation:w4-appear 180ms var(--motion-ease)}
+ @supports(transition-behavior:allow-discrete){
+  [data-w4] dialog{opacity:0;transform:translateY(5px);transition:opacity 150ms ease,transform 170ms var(--motion-ease),display 170ms allow-discrete,overlay 170ms allow-discrete}
+  [data-w4] dialog[open]{opacity:1;transform:translateY(0);animation:none}
+  [data-w4] dialog:not([open]),[data-w4] dialog:not([open])::backdrop{pointer-events:none}
+  @starting-style{[data-w4] dialog[open]{opacity:0;transform:translateY(5px)}}
+  [data-w4] dialog::backdrop{opacity:0;transition:opacity 150ms ease,display 170ms allow-discrete,overlay 170ms allow-discrete}
+  [data-w4] dialog[open]::backdrop{opacity:1}
+  @starting-style{[data-w4] dialog[open]::backdrop{opacity:0}}
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ [data-w4] *,[data-w4] *::before,[data-w4] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

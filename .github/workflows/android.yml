@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, witchui-widget-refinement]
+    branches: [main, witchui-widget-refinement, 'mona/witchreader-*']
 permissions:
   contents: read
 concurrency:
@@ -111,8 +111,31 @@ jobs:
           } finally {
             if (!$app.HasExited) { Stop-Process -Id $app.Id }
           }
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [smoke.py, shelf_test.py, comfort_test.py, witchui4_test.py]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+      - run: python3 -m pip install playwright pillow reportlab
+      - run: CHROMIUM="$(command -v google-chrome)" python3 ${{ matrix.test }}
+      - uses: actions/upload-artifact@v6
+        if: always() && matrix.test == 'witchui4_test.py'
+        with:
+          name: WitchUI4-evidence
+          path: ui-evidence
+          if-no-files-found: warn
   release:
-    needs: [build, windows]
+    needs: [build, windows, interface]
     if: needs.build.outputs.signed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
     steps:
@@ -131,6 +154,6 @@ jobs:
           test -n "$GH_TOKEN"
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" WitchReader.apk WitchReader.exe --draft --title "WitchReader $VERSION · Android y Windows" --notes "Elegí WitchReader.apk para Android o WitchReader.exe para Windows de 64 bits. [Guía de lectura](https://github.com/TC-KANE/witchreader-downloads#readme)"
+          gh release create "$tag" WitchReader.apk WitchReader.exe --draft --title "WitchReader $VERSION · Android y Windows" --notes "WitchUI 4 · Powered By The Covenant. Paleta nocturna, clara, sepia y AMOLED actualizada; barra lateral fija para PC y menú inferior móvil; transiciones naturales con reducción de movimiento. Conserva el progreso, las notas, la biblioteca y la firma Android de la versión anterior. Elegí WitchReader.apk para Android o WitchReader.exe para Windows de 64 bits. [Guía de lectura](https://github.com/TC-KANE/witchreader#readme)"
           gh release view "$tag" --json assets --jq '.assets[].name' | sort | diff - <(printf 'WitchReader.apk\nWitchReader.exe\n')
           gh release edit "$tag" --draft=false --latest

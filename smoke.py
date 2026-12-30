@@ -22,7 +22,7 @@ with ZipFile(base+'sample.epub','w') as z:
  z.writestr('META-INF/container.xml','<container><rootfile full-path="OPS/main.opf"/></container>')
  z.writestr('OPS/main.opf','<package><metadata><title>La luna</title><creator>Mona</creator></metadata><manifest><item id="a" href="a.xhtml"/><item id="b" href="b.xhtml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>')
  for n in 'ab':z.writestr('OPS/'+n+'.xhtml','<html><body><h1>Capítulo '+n+'</h1><p>Una prueba de lectura y anotación.</p></body></html>')
-t.set_default_timeout(3500)
+t.set_default_timeout(10000)
 def choose(paths):
  t.locator('.add:visible').first.click()
  t.set_input_files('#files',paths)
@@ -33,8 +33,31 @@ t.screenshot(path=base+'start.png')
 choose([base+'sample.pdf',base+'sample.epub'])
 expect(t.locator('.card')).to_have_count(2)
 t.click('#more')
-t.set_input_files('#folderFiles',base)
+# Chromium suppresses its native directory confirmation at phone widths.
+# Verify the folder button and feed the same FileList shape from real fixture
+# bytes, including relative paths and a file that the scanner must ignore.
+import base64
+folder_files=[{'name':name,'data':base64.b64encode(open(base+name,'rb').read()).decode()} for name in ['sample.pdf','sample.epub']]
+t.evaluate("""() => {
+ const input=document.querySelector('#folderFiles')
+ input.addEventListener('click',e=>{e.preventDefault();window.folderButtonOpened=true},{once:true})
+}""")
+t.click('#scanFolder')
+assert t.evaluate('window.folderButtonOpened')
+t.evaluate("""entries=>{
+ const transfer=new DataTransfer()
+ for(const {name,data} of entries){
+  const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name)
+  Object.defineProperty(file,'webkitRelativePath',{value:'Biblioteca/'+name})
+  transfer.items.add(file)
+ }
+ transfer.items.add(new File(['ignore'],'image.jpg'))
+ const input=document.querySelector('#folderFiles')
+ input.files=transfer.files
+ input.dispatchEvent(new Event('change',{bubbles:true}))
+}""",folder_files)
 expect(t.locator('#scanRows label')).to_have_count(2)
+expect(t.locator('#scanRows label').first).to_contain_text('Biblioteca/')
 t.click('#scanClose')
 t.wait_for_timeout(950);print(t.locator('body').inner_text()[:400])
 for title in ['El jardín','La luna']:

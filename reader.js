@@ -14,9 +14,21 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function action(label,fn,cls){const b=el('button',label,cls);b.onclick=fn;return b}
 let timer
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,4400)}
-function dialog(...children){details.replaceChildren(...children);if(!modal.open)modal.showModal();modal.scrollTop=0}
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function softEnter(node){
+ if(!node||node.hidden||reducedMotion.matches||!node.animate)return
+ node.getAnimations?.().filter(a=>a.id==='w4-content').forEach(a=>a.cancel())
+ const effect=node.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:150,easing:'cubic-bezier(.2,.75,.25,1)'})
+ effect.id='w4-content'
+}
+function dialog(...children){
+ const already=modal.open
+ details.replaceChildren(...children)
+ if(!already)modal.showModal();else softEnter(details)
+ modal.scrollTop=0
+}
 $('close').onclick=()=>modal.close()
-$('help').onclick=()=>dialog(el('h2','Cómo leer'),action('Exportar anotaciones y progreso',backup),action('Restaurar copia',()=>document.getElementById('restore').click()),el('p','Elegí PDF, EPUB, TXT, FB2 o MOBI clásico sin protección. Los tres últimos se muestran como texto. Usá Organizar biblioteca para ordenar, agrupar sagas o consultar pendientes. Tocá una portada para leer. Mantenela presionada para ver la ficha y añadir el libro a Estudio. Estudio reúne los manuales y apuntes detectados en el dispositivo. Podés corregir la categoría desde la ficha. Al avanzar hasta la última página, el libro pasa a Terminados. También podés marcarlo a mano desde su ficha.'),el('p','Seleccioná texto para guardar una cita. El cuaderno reúne tus citas y notas. En un PDF escaneado sin texto podés escribir notas.'),el('p','La lupa busca palabras en todo el libro. El marcador guarda la página en el cuaderno. Deslizá hacia los lados para cambiar de página. Tocá el texto para ocultar o mostrar los controles. Usá la rueda para cambiar el tamaño y el tema.'),el('p','Cada perfil del dispositivo guarda su biblioteca. Borrar los datos de la aplicación o desinstalarla elimina las copias y anotaciones. Los originales quedan intactos.'))
+$('help').onclick=()=>dialog(el('h2','WitchReader 1.7.0'),el('small','Powered By The Covenant · WitchUI 4'),el('h3','Cómo leer'),action('Exportar anotaciones y progreso',backup),action('Restaurar copia',()=>document.getElementById('restore').click()),el('p','Elegí PDF, EPUB, TXT, FB2 o MOBI clásico sin protección. Los tres últimos se muestran como texto. Usá Organizar biblioteca para ordenar, agrupar sagas o consultar pendientes. Tocá una portada para leer. Mantenela presionada para ver la ficha y añadir el libro a Estudio. Estudio reúne los manuales y apuntes detectados en el dispositivo. Podés corregir la categoría desde la ficha. Al avanzar hasta la última página, el libro pasa a Terminados. También podés marcarlo a mano desde su ficha.'),el('p','Seleccioná texto para guardar una cita. El cuaderno reúne tus citas y notas. En un PDF escaneado sin texto podés escribir notas.'),el('p','La lupa busca palabras en todo el libro. El marcador guarda la página en el cuaderno. Deslizá hacia los lados para cambiar de página. Tocá el texto para ocultar o mostrar los controles. Usá la rueda para cambiar el tamaño y el tema.'),el('p','Cada perfil del dispositivo guarda su biblioteca. Borrar los datos de la aplicación o desinstalarla elimina las copias y anotaciones. Los originales quedan intactos.'))
 const books=new Map(),covers=new Map()
 let active,book,epoch=0,busy=false,available=true
 const key=b=>'witchreader:'+b.id
@@ -39,7 +51,7 @@ for(const tab of document.querySelectorAll('#tabs button'))tab.onclick=()=>{
  tab.setAttribute('aria-current','page')
  $('sectionTitle').textContent=section==='all'?'Mi biblioteca':tab.textContent
  $('query').value=$('filter').value=''
- list();window.scrollTo(0,0)
+ list();window.scrollTo(0,0);softEnter($('profile').hidden?($('shelf').hidden?$('empty'):$('shelf')):$('profile'))
 }
 function wireCard(card,b){
  let hold,x,y,blocked=false
@@ -519,6 +531,7 @@ const comfortUI=comfort({$,el,action,dialog,toast,read:()=>active,save,turn,note
 })
 function applyPrefs(){
  document.documentElement.dataset.mode=prefs.mode==='amoled'?'night':prefs.mode
+ document.documentElement.toggleAttribute('data-amoled',prefs.mode==='amoled')
  $('stage').style.setProperty('--face',prefs.font==='serif'?'Lora,Georgia,serif':'system-ui,sans-serif')
  $('stage').style.setProperty('--leading',prefs.leading)
  $('reader').classList.toggle('original',prefs.original)
