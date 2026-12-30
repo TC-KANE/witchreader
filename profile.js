@@ -57,7 +57,7 @@ function style(){
  document.head.append(sheet)
 }
 
-export function profile({el,action,active,reading,manga,day,duration,days,isIdle}){
+export function profile({el,action,dialog,active,reading,manga,day,duration,days,isIdle}){
  style()
  const prefix=manga?'wm':'wr'
  const personKey=prefix+'-person',dataKey=prefix+'-insights'
@@ -123,33 +123,36 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    return group
   }
   const section=(parent,name)=>{
-   const block=el('details')
+   const block=el('details','','profilePanel')
    block.append(el('summary',name));parent.append(block);return block
   }
-  const intro=el('div','','insights'),more=el('div','','insights')
+  const intro=el('section','','insights profileIntro'),more=el('section','','insights profileMore')
   journal.prepend(intro);journal.append(more)
-  const identity=el('div','','idRow'),bio=el('div')
-  const name=person.name||profiles()[localId]||'Mi lectura',avatar=el(person.photo?'img':'span',person.photo?'':Array.from(name)[0].toUpperCase(),'portrait')
+  const hero=el('div','','profileHero'),identity=el('div','','idRow'),bio=el('div','','profileIdentity')
+  const name=person.name||profiles()[localId]||'Mi lectura',avatar=el(person.photo?'img':'span',person.photo?'':(Array.from(name)[0]||'P').toUpperCase(),'portrait')
   if(person.photo){avatar.src=person.photo;avatar.alt=''}
-  bio.append(el('b',name),el('small',streak.current?'Racha de '+daysLabel(streak.current):'Leé hoy para empezar una racha'))
-  identity.append(avatar,bio);intro.append(identity)
+  const accountStatus=el('small','Perfil local · Actividad privada','profileStatus')
+  bio.append(el('b',name,'profileName'),accountStatus,el('small',streak.current?'Racha actual · '+daysLabel(streak.current):'Sin racha activa','profileStreak'))
+  identity.append(avatar,bio);hero.append(identity,action('Editar perfil',()=>openEdit(),'profileEditButton'));intro.append(hero)
   const targets=[['Diaria','min',60,now,20],['Mensual','h',3600,now.slice(0,7),10],['Anual','h',3600,year,120]]
   const goals=el('div','','balance')
+  const goalsBlock=el('section','','profileGoals profileSurface');goalsBlock.append(el('h2','Mis metas'),goals);more.append(goalsBlock)
   const fields=[]
   for(const [label,unit,factor,key,initial] of targets){
    const panel=el('div'),bar=el('progress'),value=person[label]??initial
    const elapsed=seconds(key),goal=value*factor
    bar.max=goal;bar.value=Math.min(goal,elapsed)
    bar.setAttribute('aria-label','Meta '+label.toLowerCase())
-   panel.append(row(label,Math.min(100,Math.floor(elapsed*100/goal))+' %'),bar,el('small','Meta · '+value+' '+unit))
+   panel.append(row(label,Math.min(100,Math.floor(elapsed*100/goal))+' %'),bar,el('small',duration(elapsed)+' de '+value+' '+unit))
    goals.append(panel)
    const field=el('label','Meta '+label.toLowerCase()+' ('+unit+')'),input=el('input')
    input.type='number';input.min='1';input.max=String({Diaria:1440,Mensual:744,Anual:8784}[label])
    input.required=true;input.value=value;field.append(input);fields.push([field,input,label])
   }
+  function openEdit(){
   let photo=person.photo
-  intro.append(goals)
-  const edit=section(intro,'Personalizar perfil y metas')
+  const edit=el('div','','insights profileEdit')
+  for(const [,input,label] of fields)input.value=person[label]??targets.find(t=>t[0]===label)[4]
   const user=el('input'),nameLabel=el('label','Nombre visible'),notice=el('div'),controls=el('div','','miniRow')
   notice.setAttribute('role','status')
   user.value=person.name||'';user.maxLength=40;user.placeholder=profiles()[localId]||'Tu nombre';nameLabel.append(user)
@@ -157,10 +160,10 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    const next={photo,name:user.value.trim()}
    for(const [,input,label] of fields){if(!input.reportValidity())return;next[label]=input.valueAsNumber}
    try{localStorage.setItem(personKey,JSON.stringify(next))}catch{notice.textContent='No queda espacio para guardar el perfil.';return}
-   person=next;intro.remove();more.remove();render(journal,items)
+   person=next;edit.closest('dialog')?.close();intro.remove();more.remove();render(journal,items);journal.querySelector('.profileEditButton')?.focus({preventScroll:true})
   },'primary')
   const preview=el('img','','portrait')
-  preview.alt='Vista previa de tu foto';preview.hidden=true
+  preview.alt='Vista previa de tu foto';preview.hidden=!photo;if(photo)preview.src=photo
   async function resize(url){
    save.disabled=picker.disabled=remove.disabled=true
    try{
@@ -192,7 +195,11 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
   })
   const remove=action('Quitar foto',()=>{photo='';preview.hidden=true;notice.textContent='Guardá para quitar la foto.'})
   controls.append(picker,remove)
-  edit.append(nameLabel,controls,preview,...fields.map(([field])=>field),notice,save)
+  const photoBox=el('div','','profilePhotoEdit');photoBox.append(preview,controls)
+  const fieldsBox=el('div','','profileGoalFields');fieldsBox.append(...fields.map(([field])=>field))
+  edit.append(nameLabel,photoBox,el('h3','Metas de lectura'),fieldsBox,notice,save)
+  dialog({page:true},el('h2','Editar perfil'),edit)
+  }
   const calendar=section(more,'Calendario de lectura')
   let month=new Date(today.getFullYear(),today.getMonth(),1)
   const daysGrid=el('div','','month'),monthName=el('b'),monthBar=el('div','','monthHeader')
@@ -202,10 +209,10 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    monthName.textContent=month.toLocaleDateString('es-AR',{month:'long',year:'numeric'})
    daysGrid.replaceChildren(...['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(d=>el('small',d)))
    for(let i=1;i<=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();i++){
-    const current=shift(month,i-1),key=day(current),s=total(key),cell=el('span',i,s>=(person.Diaria||20)*60?'metDay':s?'readDay':'')
+    const current=shift(month,i-1),key=day(current),s=total(key),cell=el('button',i,s>=(person.Diaria||20)*60?'metDay':s?'readDay':'')
     if(i===1)cell.style.gridColumnStart=String((month.getDay()+6)%7+1)
     if(key===now)cell.setAttribute('aria-current','date')
-    cell.title=dateLabel(current)+' · '+duration(s)
+    cell.type='button';cell.title=dateLabel(current)+' · '+duration(s)
     cell.setAttribute('aria-label',cell.title)
     cell.onclick=()=>{monthSum.textContent=cell.title+' de lectura'}
     daysGrid.append(cell)
@@ -224,7 +231,7 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
   for(const [title,value] of [['Autores más leídos',top('author')],['Géneros más leídos',top('genres')]])if(value)counts.append(row(title,value))
   counts.append(el('small','Se cuentan las vistas de al menos dos segundos desde esta actualización, incluidas las relecturas. El ritmo usa el tiempo de los días con vistas. Autores y géneros dependen de los datos de cada obra.'))
   for(const [label,earned] of [['Primer día de lectura',dates.length>0],['Una semana seguida',streak.best>=7],[unit+' vistas · 100',pages>=100],['Diez horas de lectura',seconds('')>=36000]])counts.append(row(label,earned?'✓ Logrado':'En curso'))
-  const annual=section(more,'Mi año de lectura')
+  const annual=section(more,'Mi año de lectura');annual.classList.add('profileAnnual');const annualHeader=annual.querySelector('summary');annualHeader.replaceChildren(el('span','Mi año de lectura'),el('b',year,'profileYear'),el('small',duration(seconds(year))+' de lectura · '+daysLabel(dates.filter(k=>k.startsWith(year)).length),'profileYearSummary'));more.prepend(annual)
   const years=el('select'),card=el('canvas','','yearCard'),fallback=el('textarea'),status=el('small')
   years.setAttribute('aria-label','Año del resumen')
   for(const y of new Set([year,...dates.map(k=>k.slice(0,4)).reverse()]))years.add(new Option(y,y))
@@ -235,7 +242,7 @@ export function profile({el,action,active,reading,manga,day,duration,days,isIdle
    const lines=[daysLabel(readDays.length)+' con lectura','Mejor racha de '+daysLabel(streakAt(readDays).best)]
    if(views(y))lines.push(views(y)+' '+unit.toLowerCase()+' vistas')
    const title=brand+' · '+y,headline=duration(seconds(y))+' de lectura'
-   const url='https://github.com/TC-KANE/'+(manga?'WitchManga':'witchreader-downloads')+'/releases/latest/download/'+brand+'.apk'
+   const url='https://github.com/TC-KANE/'+(manga?'WitchManga':'witchreader')+'/releases/latest/download/'+brand+'.apk'
    summary=[title,headline,...lines,'Descargá '+brand+' para Android · '+url].join('\n')
    card.setAttribute('role','img');card.setAttribute('aria-label',summary)
    poster(card,{year:y,brand,headline:duration(seconds(y)),days:readDays.length,streak:streakAt(readDays).best,views:views(y),unit,url,

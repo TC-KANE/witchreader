@@ -2,9 +2,15 @@
 
 Leé tus PDF y EPUB en Android y Windows. Retomá cada libro donde lo dejaste, guardá citas por color y reuní tus apuntes en un solo cuaderno.
 
-**[Descargar para Android](https://github.com/TC-KANE/witchreader-downloads/releases/latest/download/WitchReader.apk)** · **[Descargar para Windows x64](https://github.com/TC-KANE/witchreader-downloads/releases/latest/download/WitchReader.exe)**
+**[Descargar para Android](https://github.com/TC-KANE/witchreader/releases/latest/download/WitchReader.apk)** · **[Descargar para Windows x64](https://github.com/TC-KANE/witchreader/releases/latest/download/WitchReader.exe)**
 
-[Ver todas las versiones](https://github.com/TC-KANE/witchreader-downloads/releases)
+[Ver todas las versiones](https://github.com/TC-KANE/witchreader/releases)
+
+## Novedades de 1.7.3 · Mi perfil
+
+- Perfil local con avatar horizontal, actividad privada, edición en una pantalla propia y metas, actividad semanal, calendario y resumen anual organizados en tarjetas adaptables.
+- Todos los enlaces y QR nuevos llevan a Releases de este repositorio. La publicación de Android y Windows usa el mismo repositorio.
+- Conserva el certificado de distribución, los permisos y los datos existentes.
 
 ## Novedades de 1.7.2 · Menús WitchUI 4
 

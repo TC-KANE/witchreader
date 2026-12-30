@@ -572,3 +572,75 @@ main>.row #more{padding-inline:14px}
  [data-w4] #modal[data-kind=page], [data-w4] #scanner{height:96dvh;max-height:96dvh}
  [data-w4] #scanner #scanRows{min-height:50px}
 }
+
+/* WitchUI 4 · Identidad de lectura: horizontal, editorial y personal. */
+#profile .profileDashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;text-align:left;margin:0 auto;max-width:1120px}
+#profile .profileDashboard .insights{margin:0;font-size:13px;min-width:0}
+#profile .profileIntro{grid-column:1/-1}
+#profile .profileHero{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;padding:26px 23px;border:1px solid var(--border);border-radius:var(--round);background:linear-gradient(120deg,var(--chosen),var(--panel) 78%);box-shadow:var(--w4-shadow)}
+#profile .profileHero::after{content:"";position:absolute;z-index:-1;pointer-events:none;right:-56px;top:-125px;width:280px;height:280px;border:1px solid var(--pink);border-radius:48px;opacity:.14;transform:rotate(38deg);box-shadow:0 0 0 20px var(--panel),0 0 0 21px var(--pink),0 0 0 42px var(--panel),0 0 0 43px var(--pink)}
+#profile .profileHero .idRow{display:flex;align-items:center;min-width:0;gap:18px;flex:1}
+#profile .profileHero .portrait{width:96px;height:96px;border-radius:23px;border:1px solid var(--pink);background:var(--accent);color:#fff;font:400 38px Lora,Georgia,serif;box-shadow:0 6px 20px #0002}
+#profile .profileHero .profileIdentity{min-width:0;display:flex;flex-direction:column;gap:5px}
+#profile .profileHero .profileName{font:400 clamp(23px,4.2vw,34px)/1.12 Lora,Georgia,serif;overflow-wrap:anywhere}
+#profile .profileHero .profileStatus,#profile .profileHero .profileStreak{margin:0;display:block;font-size:12px;line-height:1.4}
+#profile .profileHero .profileStatus{color:var(--muted)}
+#profile .profileHero .profileStreak{color:var(--pink);font-weight:700}
+#profile .profileHero .profileEditButton{width:auto;flex:0 0 auto;min-height:44px;padding:0 14px;background:var(--surface);color:var(--ink);border-radius:11px;font-size:12px}
+#profile .profileOverview,#profile .profileMore{min-width:0}
+#profile .profileOverview h2,#profile .profileGoals h2{font-family:Lora,Georgia,serif;font-size:clamp(20px,3.5vw,24px);font-weight:400;margin:0 0 14px}
+#profile .profileDashboard .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+#profile .profileDashboard .metrics>div{position:relative;min-width:0;overflow:hidden;padding:15px 13px;gap:12px;border-radius:13px;background:var(--panel);box-shadow:none}
+#profile .profileDashboard .metrics>div:first-child{background:linear-gradient(135deg,var(--chosen),var(--panel))}
+#profile .profileDashboard .metrics>div::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent);opacity:.72}
+#profile .profileDashboard .metrics strong{font-size:clamp(19px,4vw,26px);font-family:Lora,Georgia,serif;font-weight:400;letter-spacing:-.025em;line-height:1.15;margin:0;color:var(--ink)}
+#profile .profileDashboard .metrics small{font-size:12px;font-weight:700}
+#profile .profileDashboard .weekHeader{margin:24px 0 12px}
+#profile .profileDashboard .weekHeader h2{margin:0}
+#profile .profileDashboard .weekly{padding:20px 10px;box-shadow:none;gap:4px}
+#profile .profileDashboard .weekly i{width:min(66%,37px);border-radius:5px 5px 3px 3px;background:var(--accent)}
+#profile .profileDashboard .weekly .zero{background:var(--border)}
+#profile .profileDashboard .profileNote{font-size:11px;color:var(--muted);margin:12px 0 0}
+#profile .profileMore{display:flex;flex-direction:column;gap:12px}
+#profile .profileSurface,#profile .profilePanel{border:1px solid var(--border);border-radius:var(--round);padding:16px;background:var(--panel);margin:0;box-shadow:none}
+#profile .profilePanel{padding:0 16px;overflow:hidden}
+#profile .profilePanel[open]{padding-bottom:16px}
+#profile .profilePanel summary{position:relative;list-style:none;cursor:pointer;min-height:52px;padding:15px 24px 15px 0;font-size:14px;font-weight:700;line-height:1.45}
+#profile .profilePanel summary::-webkit-details-marker{display:none}
+#profile .profilePanel summary::after{content:"";position:absolute;right:2px;top:22px;width:8px;height:8px;border-bottom:2px solid var(--pink);border-right:2px solid var(--pink);transform:rotate(45deg);transition:transform 160ms ease}
+#profile .profilePanel[open] summary::after{transform:rotate(225deg)}
+#profile .profilePanel summary:focus-visible{outline:2px solid var(--pink);outline-offset:-3px;border-radius:8px}
+#profile .profilePanel[open]>:not(summary){animation:profileReveal 160ms ease-out both}
+@keyframes profileReveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+#profile .profileAnnual{isolation:isolate;position:relative;background:linear-gradient(132deg,var(--chosen),var(--panel) 88%);border-color:var(--border)}
+#profile .profileAnnual summary{display:flex;flex-direction:column;padding:16px 24px 16px 0;gap:8px}
+#profile .profileAnnual .profileYear{font:400 clamp(39px,8vw,54px)/1 Lora,Georgia,serif;color:var(--pink)}
+#profile .profileAnnual .profileYearSummary{font-size:12px;color:var(--muted);margin:0}
+#profile .profileAnnual select{width:100%;margin:0}
+#profile .profileAnnual .yearCard{max-width:260px}
+#profile .profileGoals .balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0}
+#profile .profileGoals .balance>div{padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:0}
+#profile .profileGoals .balance .miniRow{display:flex;flex-direction:column;align-items:start;gap:5px}
+#profile .profileGoals .balance .miniRow b{font-size:18px;text-align:left}
+#profile .profileGoals .balance small{font-size:10px;overflow-wrap:anywhere}
+#profile .profilePanel .month{gap:4px}
+#profile .profilePanel .month button{font-size:11px;padding:0;min-height:40px;width:100%;border-radius:7px;border-color:transparent;line-height:1;background:var(--surface)}
+#profile .profilePanel .month button.readDay{color:var(--pink);background:var(--chosen);border-color:var(--pink)}
+#profile .profilePanel .month button.metDay{background:var(--accent);color:white;font-weight:700}
+#profile .profilePanel .month button[aria-current]{outline:1px solid var(--pink);outline-offset:0}
+#profile .profilePanel .monthHeader{grid-template-columns:44px minmax(0,1fr) 44px}
+#profile .profilePanel .monthHeader button{font-size:22px;padding:0;min-height:44px}
+#details .profileEdit{display:flex;flex-direction:column;gap:14px;margin:0;text-align:left}
+#details .profileEdit label{display:block;color:var(--muted);font-size:12px;letter-spacing:0;line-height:1.5;margin:0}
+#details .profileEdit input{display:block;width:100%;min-width:0;margin-top:5px}
+#details .profileEdit .profilePhotoEdit{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#details .profileEdit .portrait{width:76px;height:76px;border-radius:18px;object-fit:cover}
+#details .profileEdit .profilePhotoEdit .miniRow{flex:1;display:flex;gap:8px;margin:0;min-width:min(210px,100%)}
+#details .profileEdit .profilePhotoEdit button{flex:1;width:auto;margin:0;font-size:12px;padding:8px;min-height:44px}
+#details .profileEdit h3{margin:0;font-size:15px}
+#details .profileEdit .profileGoalFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#details .profileEdit .primary{margin:0}
+@media(min-width:900px){#profile .profileDashboard{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}#profile .profileHero{padding:30px 28px}}
+@media(max-width:600px){#profile .profileDashboard{gap:18px}#profile .profileHero{align-items:start;flex-wrap:wrap;padding:18px 15px;gap:13px}#profile .profileHero .idRow{width:100%;flex:1 0 100%;gap:13px}#profile .profileHero .portrait{width:76px;height:76px;border-radius:18px;font-size:32px}#profile .profileHero .profileEditButton{margin-left:auto}#profile .profileHero .profileStatus,#profile .profileHero .profileStreak{font-size:11px}#profile .profilePanel .month button{min-height:36px}}
+@media(max-width:370px){#profile .profileGoals .balance>div{padding:8px 5px}#profile .profilePanel .month{gap:3px}#details .profileEdit .profileGoalFields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#profile .profilePanel[open]>:not(summary){animation:none}#profile .profilePanel summary::after{transition:none}}

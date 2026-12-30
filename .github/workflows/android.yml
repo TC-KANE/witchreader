@@ -135,6 +135,8 @@ jobs:
           path: ui-evidence
           if-no-files-found: warn
   release:
+    permissions:
+      contents: write
     needs: [build, windows, interface]
     if: needs.build.outputs.signed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
@@ -144,9 +146,9 @@ jobs:
           name: WitchReader
       - name: Publicar las dos descargas juntas
         env:
-          GH_TOKEN: ${{ secrets.WR_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
-          GH_REPO: TC-KANE/witchreader-downloads
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           test -s WitchReader.apk
@@ -155,9 +157,12 @@ jobs:
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
           notes="WitchUI 4 · Powered By The Covenant. Elegí WitchReader.apk para Android o WitchReader.exe para Windows de 64 bits. [Guía de lectura](https://github.com/TC-KANE/witchreader#readme). La APK utiliza el certificado de distribución permanente de The Covenant introducido en 1.7.0."
+          if [[ "$VERSION" == "1.7.2" ]]; then
+            notes="$notes Menús rediseñados: cabeceras fijas y compactas, ajustes por categoría, vistas previas de los temas, navegación de regreso, importador y WitchLink. Conserva biblioteca y preferencias."
+          fi
           if [[ "$VERSION" == "1.7.0" ]]; then
             notes="$notes **Android: migración única.** Si usás 1.6.3 o anterior, exportá tus anotaciones y progreso de cada perfil, conservá los archivos originales y verificá la copia antes de desinstalar. Instalá 1.7.0, reimportá los libros y restaurá la copia."
           fi
-          gh release create "$tag" WitchReader.apk WitchReader.exe --draft --title "WitchReader $VERSION · Android y Windows" --notes "$notes"
+          gh release create "$tag" WitchReader.apk WitchReader.exe --draft --target "$GITHUB_SHA" --title "WitchReader $VERSION · Android y Windows" --notes "$notes"
           gh release view "$tag" --json assets --jq '.assets[].name' | sort | diff - <(printf 'WitchReader.apk\nWitchReader.exe\n')
           gh release edit "$tag" --draft=false --latest

@@ -13,7 +13,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,active
  const key=manga?'wm-days':'wr-days'
  const days=JSON.parse(localStorage.getItem(key)||'{}')
  let last=Date.now(),touch=last,pending=0
- const insights=profile({el,action,active,reading,manga,day,duration,days,isIdle:()=>Date.now()-touch>300000})
+ const insights=profile({el,action,dialog,active,reading,manga,day,duration,days,isIdle:()=>Date.now()-touch>300000})
  function tick(){
   const now=Date.now(),delta=now-last;last=now
   if(!reading()||document.hidden||now-touch>300000||delta<=0||delta>15000)return
@@ -104,19 +104,19 @@ export function journal({el,action,dialog,list,save,books,visible,reading,active
   return [favorite,edit]
  }
  function stats(){
-  const box=el('div','','journal'),today=new Date(),start=new Date(today)
+  const box=el('div','','journal profileDashboard'),overview=el('section','','profileOverview'),today=new Date(),start=new Date(today)
   start.setDate(start.getDate()-(start.getDay()+6)%7)
   const sum=from=>Object.entries(days).reduce((n,[d,v])=>n+(d>=from&&d<=day(today)?v:0),0)
   const items=all(),metrics=el('div','','metrics')
   for(const [name,value] of [['Hoy',duration(days[day(today)]||0)],['Esta semana',duration(sum(day(start)))],['Este año',duration(sum(today.getFullYear()+'-01-01'))],manga?['Capítulos leídos',items.reduce((n,b)=>n+Object.values(b.history||{}).filter(h=>h.done).length,0)]:['Libros terminados',items.filter(b=>!b.study&&b.finished).length]]){
    const tile=el('div');tile.append(el('small',name),el('strong',String(value)));metrics.append(tile)
   }
-  box.append(el('h2','Resumen de lectura'),metrics)
+  overview.append(el('h2','Resumen de lectura'),metrics)
  const heading=el('div','','weekHeader'),end=new Date(start)
  end.setDate(start.getDate()+6)
  const short=d=>d.toLocaleDateString('es-AR',{day:'numeric',month:'short'})
  heading.append(el('h2','Esta semana'),el('small',short(start)+' – '+short(end)))
- box.append(heading)
+ overview.append(heading)
   const weekly=el('div','','weekly'),values=[]
   for(let i=0;i<7;i++){
    const d=new Date(start);d.setDate(start.getDate()+i);values.push(days[day(d)]||0)
@@ -129,7 +129,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,active
    cell.append(el('span',v?(v>=3600?(v/3600).toFixed(1)+' h':duration(v)):'–'),col,el('small',['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]))
    cell.title=duration(v);cell.setAttribute('aria-label',cell.textContent+' '+cell.title);weekly.append(cell)
   })
-  box.append(weekly,el('p','El tiempo se registra mientras leés. El contador se pausa después de 5 minutos sin actividad.'))
+  overview.append(weekly,el('p','El tiempo se registra mientras leés. El contador se pausa después de 5 minutos sin actividad.','profileNote'));box.append(overview)
   insights(box,items)
   return box
  }
