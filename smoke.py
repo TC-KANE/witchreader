@@ -33,13 +33,31 @@ t.screenshot(path=base+'start.png')
 choose([base+'sample.pdf',base+'sample.epub'])
 expect(t.locator('.card')).to_have_count(2)
 t.click('#more')
-# Real Chromium directory selection: CDP does not wait for Playwright's
-# synthetic input event after the scanner clears the input on change.
-folder_session=t.context.new_cdp_session(t)
-document=folder_session.send('DOM.getDocument')['root']['nodeId']
-folder=folder_session.send('DOM.querySelector',{'nodeId':document,'selector':'#folderFiles'})['nodeId']
-folder_session.send('DOM.setFileInputFiles',{'nodeId':folder,'files':[base]})
+# Chromium suppresses its native directory confirmation at phone widths.
+# Verify the folder button and feed the same FileList shape from real fixture
+# bytes, including relative paths and a file that the scanner must ignore.
+import base64
+folder_files=[{'name':name,'data':base64.b64encode(open(base+name,'rb').read()).decode()} for name in ['sample.pdf','sample.epub']]
+t.evaluate("""() => {
+ const input=document.querySelector('#folderFiles')
+ input.addEventListener('click',e=>{e.preventDefault();window.folderButtonOpened=true},{once:true})
+}""")
+t.click('#scanFolder')
+assert t.evaluate('window.folderButtonOpened')
+t.evaluate("""entries=>{
+ const transfer=new DataTransfer()
+ for(const {name,data} of entries){
+  const file=new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name)
+  Object.defineProperty(file,'webkitRelativePath',{value:'Biblioteca/'+name})
+  transfer.items.add(file)
+ }
+ transfer.items.add(new File(['ignore'],'image.jpg'))
+ const input=document.querySelector('#folderFiles')
+ input.files=transfer.files
+ input.dispatchEvent(new Event('change',{bubbles:true}))
+}""",folder_files)
 expect(t.locator('#scanRows label')).to_have_count(2)
+expect(t.locator('#scanRows label').first).to_contain_text('Biblioteca/')
 t.click('#scanClose')
 t.wait_for_timeout(950);print(t.locator('body').inner_text()[:400])
 for title in ['El jardín','La luna']:
