@@ -6,6 +6,14 @@ Leé tus PDF y EPUB en Android y Windows. Retomá cada libro donde lo dejaste, g
 
 [Ver todas las versiones](https://github.com/TC-KANE/witchreader-downloads/releases)
 
+## Novedades de 1.7.0 · WitchUI 4
+
+- Identidad **Powered By The Covenant · WitchUI 4**, tipografías Lora y Montserrat y la misma paleta base de WitchManga.
+- Navegación lateral fija en ventanas amplias y menú inferior táctil en pantallas pequeñas. Temas nocturno, claro, sepia y AMOLED, con los colores de acento conservados por perfil.
+- Transiciones cortas de apertura, cierre, menús y controles; respeta la preferencia del sistema para reducir movimiento. El visor conserva su tamaño, posición y gesto de cambio de página.
+- Widgets de Android adaptados a la paleta nueva. La actualización mantiene el identificador y el certificado originales de la aplicación; no desinstales para actualizar. No se cambia el formato de tus notas, libros ni progreso.
+
+
 ## Añadir archivos en la versión 1.3.0
 
 Tocá **Añadir archivos** o **Agregar** para buscar PDF y EPUB. Filtrá por nombre, carpeta o formato y marcá los que quieras importar. **Marcar lista** selecciona todos los resultados del filtro actual, incluso los que aparecen al pulsar **Mostrar más**. El contador incluye las selecciones de otros filtros. Podés detener la búsqueda y usar los resultados encontrados.
@@ -35,7 +43,7 @@ WitchReader funciona sin cuenta y sin conexión. Cada dispositivo guarda su prop
 
 **Android** requiere Android 8 o posterior con Android System WebView actualizado. **Windows** requiere Windows 10 u 11 de 64 bits y [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). El ejecutable es portátil y no tiene firma de editor de Windows. Los archivos con protección DRM no son compatibles.
 
-[Contacto](mailto:contacto@covenantdevs.com) · THE COVENANT
+[Contacto](mailto:contacto@covenantdevs.com) · Powered By The Covenant · WitchUI 4
 
 ## Mi perfil y sagas
 
