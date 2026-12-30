@@ -24,15 +24,67 @@ def fits(w,h):
     for button in t.locator('#tabs button').all():
         r=button.bounding_box()
         assert r['height']>=44 and r['x']>=0 and r['x']+r['width']<=w+1,r
+def toolbar(tab_name, expected, w):
+    t.click('[data-tab='+tab_name+']')
+    state=t.evaluate('''() => {
+        const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}}
+        const by=id=>document.getElementById(id)
+        const visible=e=>!e.hidden&&e.getClientRects().length>0
+        return {main:box(document.querySelector('#home main')),bar:box(document.querySelector('#home .bar')),
+          heading:box(by('sectionTitle')),titleOverflow:by('sectionTitle').scrollWidth>by('sectionTitle').clientWidth+1,
+          brand:box(document.querySelector('#home .bar strong')),top:['appearance','help'].map(k=>box(by(k))),
+          group:['organize','more'].filter(k=>visible(by(k))).map(k=>({id:k,...box(by(k))})),
+          toolbar:visible(by('shelf'))?box(document.querySelector('#shelf .tools')):null,
+          filters:visible(by('shelf'))?['query','filter','fav'].map(k=>box(by(k))):[]}
+    }''')
+    main,bar,top=state['main'],state['bar'],state['top']
+    assert abs(main['right']-bar['right'])<=1 and abs(top[-1]['right']-bar['right'])<=1,(w,tab_name,state)
+    assert all(x['h']>=44 and x['w']>=44 for x in top),state
+    assert abs(top[0]['h']-top[1]['h'])<=1 and abs(top[0]['y']-top[1]['y'])<=1,state
+    assert 5<=top[1]['x']-top[0]['right']<=9,state
+    if w<=600:
+        assert abs(top[0]['w']-top[1]['w'])<=1,state
+        assert state['brand']['right']<=top[0]['x']-4,state
+    group=state['group']
+    assert [x['id'] for x in group]==expected,(tab_name,w,state)
+    assert not state['titleOverflow'],(tab_name,w,state)
+    if group:
+        assert abs(group[-1]['right']-main['right'])<=1,(tab_name,w,state)
+        assert state['heading']['right']<=group[0]['x']-4,state
+        assert all(x['w']>=44 and x['h']==46 for x in group),state
+        if len(group)==2:
+            assert abs(group[0]['y']-group[1]['y'])<1 and 5<=group[1]['x']-group[0]['right']<=9,state
+            if w<=600: assert group[0]['w']==group[1]['w'],state
+    if state['toolbar']:
+        assert abs(state['toolbar']['x']-main['x'])<=1 and abs(state['toolbar']['right']-main['right'])<=1,state
+        assert abs(state['filters'][-1]['right']-main['right'])<=1,state
+        assert all(x['w']>0 and x['h']>=44 for x in state['filters']),state
+
 expect(t.locator('footer')).to_contain_text('Powered By The Covenant · WitchUI 4')
 assert css('html','--bg')=='#101217'
 assert css('html','--accent')=='#ac2346'
 assert 'Lora' in css('#sectionTitle','font-family')
 shot('01-empty-mobile')
+t.emulate_media(reduced_motion='reduce')
+for w in (320, 360, 390, 412, 768, 1050, 1440):
+    fits(w,800)
+    toolbar('all',[],w)
+fits(390,800)
+t.emulate_media(reduced_motion='no-preference')
 choose([base+'sample.pdf',base+'sample.epub'])
 expect(t.locator('.card')).to_have_count(2)
-for w in (320,360,390,768,1050,1440):
+t.emulate_media(reduced_motion='reduce')
+for w in (320,360,390,412,768,1050,1440):
     fits(w,800)
+    for name,buttons in [('all',['organize','more']),('current',['organize']),('done',['organize']),('study',['organize','more']),('profile',[])]:
+        toolbar(name,buttons,w)
+    toolbar('all',['organize','more'],w)
+    if w==390:
+        shot('07-mobile-library-toolbar')
+        toolbar('current',['organize'],w)
+        shot('08-mobile-one-action')
+        toolbar('all',['organize','more'],w)
+t.emulate_media(reduced_motion='no-preference')
 t.fill('#query','luna')
 expect(t.locator('.card')).to_have_count(1)
 t.fill('#query','')
@@ -80,5 +132,5 @@ t.locator('.card').filter(has_text='El jardín').click()
 expect(t.locator('#pos')).to_have_value('2')
 t.click('#back')
 assert not errors,errors
-print('PASS · WitchUI 4 branding, 6 widths, fixed navigation, 4 themes, accents, motion, search, page navigation and persistence')
+print('PASS · WitchUI 4 branding, 7 widths, every shelf toolbar, fixed navigation, 4 themes, accents, motion, search, page navigation and persistence')
 b.close();p.stop()

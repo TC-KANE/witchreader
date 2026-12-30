@@ -302,8 +302,6 @@ nav{min-height:62px}
 @media(max-width:1100px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:820px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}}
-#organize{width:44px;height:46px;padding:0;flex:none;margin-left:auto;margin-right:8px}
-@media(max-width:370px){.row #more{font-size:0;padding:0;gap:0;width:46px;flex:none}.row #more svg{width:21px;height:21px}}
 #details select.shelfOrder{width:100%;margin:10px 0}
 #grid.rows{grid-template-columns:minmax(0,1fr);gap:10px}
 #grid.rows .card{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:5px 14px}
@@ -316,18 +314,23 @@ nav{min-height:62px}
 .pendingFilter{margin:16px auto 0;padding:5px 15px;color:var(--pink)}
 
 /* Stable WitchUI section header and navigation geometry. */
-main>.row{display:grid;grid-template-columns:minmax(0,1fr) 46px 112px;align-items:center;gap:8px;min-height:68px}
-main>.row>div:first-child{min-width:0}
-main>.row #sectionTitle{line-height:1.16;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-main>.row #organize{grid-column:2;margin:0;width:46px;height:46px;min-height:46px}
-main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
+main>.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
+main>.row .sectionHeading{min-width:0;flex:1 1 auto}
+main>.row #sectionTitle{line-height:1.16;white-space:normal;overflow-wrap:break-word}
+main>.row .sectionActions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}
+main>.row .sectionActions:not(:has(button:not([hidden]))){display:none}
+main>.row .sectionActions>button{flex:0 0 auto;height:46px;min-height:46px;white-space:nowrap}
+main>.row #organize{margin:0;width:46px;padding:0}
+main>.row #more{padding-inline:14px}
 #shelf .tools{width:100%;max-width:none;grid-template-columns:minmax(0,1fr) minmax(90px,108px) 46px;min-height:46px;margin:0}
 #shelf .search,#shelf #filter,#fav{height:46px;min-height:46px}
 #tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;height:calc(66px + env(safe-area-inset-bottom));min-height:0}
 #tabs button{max-width:none;width:100%;height:66px;min-height:0;line-height:1.2;white-space:nowrap;gap:5px}
 @media(max-width:600px){
- main>.row{grid-template-columns:minmax(0,1fr) 46px 46px;min-height:58px;margin:24px 0 16px}
- main>.row #more{width:46px;font-size:0;padding:0;gap:0}
+ main>.row{min-height:58px;margin:24px 0 16px;gap:8px}
+ main>.row .sectionActions{gap:6px}
+ main>.row #more{width:46px;padding:0;gap:0}
+ main>.row #more span{display:none}
  main>.row #more svg{width:21px;height:21px}
  main>.row #sectionTitle{font-size:clamp(21px,5.8vw,30px)}
  #shelf .tools{grid-template-columns:minmax(0,1fr) minmax(82px,104px) 46px;gap:6px}
@@ -379,7 +382,13 @@ main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
 [data-w4] :is(#home h1,#home h2,dialog h2){font-family:Lora,Georgia,serif;font-weight:400;letter-spacing:-.035em}
 [data-w4] :is(label,.bar strong span){color:var(--pink)}
 [data-w4] #home .bar strong{font-size:clamp(16px,3.5vw,22px)}
-[data-w4] #home .bar{height:70px}
+[data-w4] #home .bar{height:70px;width:min(1150px,calc(100% - 28px));gap:12px}
+[data-w4] #home .bar>strong{min-width:0;white-space:nowrap}
+[data-w4] #home .bar .actions{flex:0 0 auto;gap:8px;margin-left:auto}
+[data-w4] #home .bar .actions button{height:46px;min-height:46px;flex:0 0 auto}
+[data-w4] #home #appearance{width:46px;padding:0}
+[data-w4] #home #help{min-width:46px}
+[data-w4] #filter span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-w4] #home main{width:min(1150px,calc(100% - 28px))}
 [data-w4] main>.row{margin-top:32px}
 [data-w4] #sectionTitle{font-weight:400}
@@ -406,7 +415,10 @@ main>.row #more{grid-column:3;height:46px;min-height:46px;white-space:nowrap}
 [data-w4] footer .privacyNote{display:flex;align-items:center;justify-content:center;flex-basis:100%;gap:7px;font-size:11px}
 [data-w4] footer .privacyNote svg{width:16px;height:16px}
 @media(max-width:600px){
- [data-w4] #home .bar{height:64px;width:calc(100% - 24px)}
+ [data-w4] #home .bar{height:64px;gap:8px}
+ [data-w4] #home .bar .actions{gap:6px}
+ [data-w4] #home #help{width:46px;padding:0}
+ [data-w4] #home .bar>strong svg{width:36px;margin-right:7px;flex:none}
  [data-w4] main>.row{margin-top:24px}
  [data-w4] dialog:not(#scanner){width:min(94%,460px);padding:24px 17px}
  [data-w4] #tabs button{font-size:clamp(8px,2.55vw,12px)}
