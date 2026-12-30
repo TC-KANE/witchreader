@@ -11,7 +11,18 @@ Leé tus PDF y EPUB en Android y Windows. Retomá cada libro donde lo dejaste, g
 - Identidad **Powered By The Covenant · WitchUI 4**, tipografías Lora y Montserrat y la misma paleta base de WitchManga.
 - Navegación lateral fija en ventanas amplias y menú inferior táctil en pantallas pequeñas. Temas nocturno, claro, sepia y AMOLED, con los colores de acento conservados por perfil.
 - Transiciones cortas de apertura, cierre, menús y controles; respeta la preferencia del sistema para reducir movimiento. El visor conserva su tamaño, posición y gesto de cambio de página.
-- Widgets de Android adaptados a la paleta nueva. La actualización mantiene el identificador y el certificado originales de la aplicación; no desinstales para actualizar. No se cambia el formato de tus notas, libros ni progreso.
+- Widgets de Android adaptados a la paleta nueva. Se mantiene el identificador de la app y el formato de notas, libros y progreso.
+
+### Android: migración única a la firma definitiva
+
+La 1.7.0 utiliza un nuevo certificado permanente de The Covenant. Si tenés la 1.6.3 o una versión anterior, Android no permitirá instalarla sobre aquella versión.
+
+1. En la versión anterior, conservá los archivos originales de tus libros y entrá en **Ayuda → Exportar anotaciones y progreso**. Repetí el respaldo en cada perfil. Guardá y verificá los JSON fuera de la app, por ejemplo en Descargas o una copia externa. Las copias automáticas locales se borran al desinstalar.
+2. Solo después de verificar los respaldos y tus libros originales, desinstalá la versión antigua e instalá 1.7.0.
+3. Importá los mismos archivos de libros, recreá los perfiles necesarios y usá **Ayuda → Restaurar copia** en cada perfil. Las imágenes de perfil y portadas personalizadas no se incluyen en el respaldo JSON.
+4. A partir de 1.7.0, las siguientes APK de distribución utilizarán el mismo certificado y podrán actualizarse sin desinstalar.
+
+Huella SHA-256 del nuevo certificado Android: `5f7f5469932067ceeffdb99a47b16d8ed2d6ee1ba13e8d704c288b519de77ed6`. El archivo de firma privado no pertenece al repositorio.
 
 
 ## Añadir archivos en la versión 1.3.0

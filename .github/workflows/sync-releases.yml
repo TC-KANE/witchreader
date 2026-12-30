@@ -52,7 +52,7 @@ jobs:
           sha256sum -c expected
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --print-certs WitchReader.apk > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: d048fa4499a94e2780d6ed1204aff6bdb46ef2a4e72ea60f8dd8be55e7b42b0b' cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 5f7f5469932067ceeffdb99a47b16d8ed2d6ee1ba13e8d704c288b519de77ed6' cert.txt
           "$tools/aapt" dump badging WitchReader.apk > badging.txt
           grep -F "package: name='com.covenantdevs.witchreader'" badging.txt | grep -F "versionName='$version'"
           if ! gh release view "$tag" --json isDraft >/dev/null 2>&1; then
