@@ -21,14 +21,40 @@ function softEnter(node){
  const effect=node.animate([{opacity:.72,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:150,easing:'cubic-bezier(.2,.75,.25,1)'})
  effect.id='w4-content'
 }
+// One predictable menu shell. Nested screens supply an explicit parent, rather
+// than keeping stale controls (or sensitive form values) in a hidden history.
+let menuParent=null
 function dialog(...children){
+ const options=children[0]&&!(children[0] instanceof Node)?children.shift():{}
+ const heading=children.find(node=>node?.tagName==='H2')
+ const title=heading?.textContent||'Menú'
  const already=modal.open
- details.replaceChildren(...children)
+ menuParent=typeof options.back==='function'?options.back:null
+ const label=$('modalTitle')
+ label.textContent=title
+ $('menuBack').hidden=!menuParent
+ modal.dataset.kind=options.page?'page':'card'
+ details.replaceChildren(...children.filter(node=>node!==heading))
+ details.scrollTop=0
  if(!already)modal.showModal();else softEnter(details)
- modal.scrollTop=0
+ label.focus({preventScroll:true})
 }
+function menuBack(){
+ if(menuParent){const parent=menuParent;menuParent=null;parent()}
+ else modal.close()
+}
+$('menuBack').onclick=menuBack
 $('close').onclick=()=>modal.close()
-$('help').onclick=()=>dialog(el('h2','WitchReader 1.7.1'),el('small','Powered By The Covenant · WitchUI 4'),el('h3','Cómo leer'),action('Exportar anotaciones y progreso',backup),action('Restaurar copia',()=>document.getElementById('restore').click()),el('p','Elegí PDF, EPUB, TXT, FB2 o MOBI clásico sin protección. Los tres últimos se muestran como texto. Usá Organizar biblioteca para ordenar, agrupar sagas o consultar pendientes. Tocá una portada para leer. Mantenela presionada para ver la ficha y añadir el libro a Estudio. Estudio reúne los manuales y apuntes detectados en el dispositivo. Podés corregir la categoría desde la ficha. Al avanzar hasta la última página, el libro pasa a Terminados. También podés marcarlo a mano desde su ficha.'),el('p','Seleccioná texto para guardar una cita. El cuaderno reúne tus citas y notas. En un PDF escaneado sin texto podés escribir notas.'),el('p','La lupa busca palabras en todo el libro. El marcador guarda la página en el cuaderno. Deslizá hacia los lados para cambiar de página. Tocá el texto para ocultar o mostrar los controles. Usá la rueda para cambiar el tamaño y el tema.'),el('p','Cada perfil del dispositivo guarda su biblioteca. Borrar los datos de la aplicación o desinstalarla elimina las copias y anotaciones. Los originales quedan intactos.'))
+modal.addEventListener('cancel',event=>{event.preventDefault();menuBack()})
+modal.addEventListener('close',()=>{
+ if(modal.open)return
+ menuParent=null
+ details.querySelectorAll('input[type=password]').forEach(field=>field.value='')
+ // Leave the non-sensitive content in place during the short exit animation.
+ const old=details.firstChild
+ setTimeout(()=>{if(!modal.open&&details.firstChild===old)details.replaceChildren()},reducedMotion.matches?0:180)
+})
+$('help').onclick=()=>dialog({page:true},el('h2','WitchReader 1.7.2'),el('small','Powered By The Covenant · WitchUI 4'),el('h3','Cómo leer'),action('Exportar anotaciones y progreso',backup),action('Restaurar copia',()=>document.getElementById('restore').click()),el('p','Elegí PDF, EPUB, TXT, FB2 o MOBI clásico sin protección. Los tres últimos se muestran como texto. Usá Organizar biblioteca para ordenar, agrupar sagas o consultar pendientes. Tocá una portada para leer. Mantenela presionada para ver la ficha y añadir el libro a Estudio. Estudio reúne los manuales y apuntes detectados en el dispositivo. Podés corregir la categoría desde la ficha. Al avanzar hasta la última página, el libro pasa a Terminados. También podés marcarlo a mano desde su ficha.'),el('p','Seleccioná texto para guardar una cita. El cuaderno reúne tus citas y notas. En un PDF escaneado sin texto podés escribir notas.'),el('p','La lupa busca palabras en todo el libro. El marcador guarda la página en el cuaderno. Deslizá hacia los lados para cambiar de página. Tocá el texto para ocultar o mostrar los controles. Usá la rueda para cambiar el tamaño y el tema.'),el('p','Cada perfil del dispositivo guarda su biblioteca. Borrar los datos de la aplicación o desinstalarla elimina las copias y anotaciones. Los originales quedan intactos.'))
 const books=new Map(),covers=new Map()
 let active,book,epoch=0,busy=false,available=true
 const key=b=>'witchreader:'+b.id
@@ -42,8 +68,8 @@ function cover(b){
 }
 import {extras} from './extras'
 const device=extras({el,dialog,action,toast,backup,books,covers,active:()=>active,openBook,settings})
-const log=journal({active:()=>active,el,action,dialog,save,list,books,reading:()=>!!active&&!modal.open,visible:()=>true})
-const shelf=shelfTools({$,el,dialog,action,books,save,covers,cover,preview,list,toast,openBook})
+const log=journal({active:()=>active,el,action,dialog,save,list,books,reading:()=>!!active&&!modal.open,visible:()=>true,info})
+const shelf=shelfTools({$,el,dialog,action,books,save,covers,cover,preview,list,toast,openBook,info})
 let section='all',suggestNext=false
 for(const tab of document.querySelectorAll('#tabs button'))tab.onclick=()=>{
  fav.setAttribute('aria-pressed','false');log.reset();shelf.clear();section=tab.dataset.tab
@@ -119,13 +145,13 @@ function list(){
 }
 $('query').oninput=list
 function info(b){
- dialog(cover(b),el('h2',b.title),el('p',b.author),el('small',[b.type,b.count+(b.type==='PDF'?' páginas':' páginas de lectura'),b.size+' MB'].join(' · ')),el('div',b.extra),el('small',progress(b)+' · '+b.notes.length+' anotaciones'),action(b.started?'Continuar leyendo':'Leer ahora',()=>openBook(b),'primary'),...(!b.study?[action(b.finished?'Volver a En lectura':'Marcar como terminado',()=>{
+ dialog({page:true},cover(b),el('h2',b.title),el('p',b.author),el('small',[b.type,b.count+(b.type==='PDF'?' páginas':' páginas de lectura'),b.size+' MB'].join(' · ')),el('div',b.extra),el('small',progress(b)+' · '+b.notes.length+' anotaciones'),action(b.started?'Continuar leyendo':'Leer ahora',()=>openBook(b),'primary'),...(!b.study?[action(b.finished?'Volver a En lectura':'Marcar como terminado',()=>{
  const updated={...b,finished:!b.finished,started:true,time:Date.now()}
  modal.close();if(save(updated)){books.set(b.id,updated);list();toast(updated.finished?'Libro terminado':'Libro en lectura')}
  })]:[]),action(b.study?'Mover a Libros':'Agregar a Estudio',()=>{
  const updated={...b,study:!b.study,manualType:true}
  modal.close();if(save(updated)){books.set(b.id,updated);list();toast(updated.study?'Agregado a Estudio':'Se conserva en Mi biblioteca')}
- }),...log.organize(b),...shelf.actions(b),action('Quitar de mi biblioteca',()=>dialog(el('h2','¿Quitar este libro?'),el('p','Se borrarán su copia local, progreso, notas y citas. Tu archivo original se conserva.'),action('Cancelar',()=>info(b)),action('Quitar libro y anotaciones',async()=>{
+ }),...log.organize(b),...shelf.actions(b),action('Quitar de mi biblioteca',()=>dialog({back:()=>info(b)},el('h2','¿Quitar este libro?'),el('p','Se borrarán su copia local, progreso, notas y citas. Tu archivo original se conserva.'),action('Cancelar',()=>info(b)),action('Quitar libro y anotaciones',async()=>{
  localStorage.removeItem(key(b));books.delete(b.id);URL.revokeObjectURL(covers.get(b.id));covers.delete(b.id)
  modal.close();list();await disk.remove(b.id);await disk.remove(b.id+'.jpg')
  },'primary'))))
@@ -335,7 +361,8 @@ $('theme').onclick=$('appearance').onclick=settings
 function back(){
  log.tick()
  if($("scanner").open){scanner.close();return true}
- if(modal.open){modal.close();return true}
+ if($('witchLink')?.open){$('witchLink').dispatchEvent(new Event('cancel',{cancelable:true}))&&$('witchLink').close();return true}
+ if(modal.open){menuBack();return true}
  if(!active)return false
  if(comfortUI.drawing()){comfortUI.finishInk();return true}
  if($('reader').classList.contains('focus')){toggleFocus();return true}
@@ -414,7 +441,7 @@ function colorDialog(note,edit=false){
  custom.oninput=()=>{swatch.style.backgroundColor=other.dataset.color=custom.value;choose(custom.value)}
  palette.append(other);choose(chosen);custom.className='pick'
  const snippet=el('p',note.text,'snippet')
- dialog(el('h2','Importancia de la cita'),snippet,palette,custom,action(edit?'Cambiar color':'Guardar cita',()=>{
+ dialog({back:edit?()=>notebook():null},el('h2','Importancia de la cita'),snippet,palette,custom,action(edit?'Cambiar color':'Guardar cita',()=>{
   const before=active.notes
   active.notes=edit?before.map(n=>n===note?{...n,color:chosen}:n):[{...note,color:chosen},...before]
   if(!save(active)){active.notes=before;modal.close();return}
@@ -443,7 +470,7 @@ function notebook(edit){
  topic.placeholder='Materia o capítulo (opcional)';topic.maxLength=90;topic.value=edit?.topic||''
  topic.style.cssText='width:100%;margin:10px 0'
  const area=el('textarea');area.maxLength=10000;area.placeholder='Escribí una nota…';area.value=edit?.text||''
- dialog(el('h2','Cuaderno'),el('small','Página '+(edit?.page||active.page)),area,topic,action('Guardar nota',()=>{
+ dialog({page:true,back:edit?()=>notebook():null},el('h2','Cuaderno'),el('small','Página '+(edit?.page||active.page)),area,topic,action('Guardar nota',()=>{
  const text=area.value.trim();if(!text){area.focus();return}
  const old=edit?.text,oldTopic=edit?.topic
  if(edit){edit.text=text;edit.topic=topic.value.trim()}else active.notes.unshift({page:active.page,offset:active.offset,text,topic:topic.value.trim()})
@@ -464,7 +491,7 @@ function notebook(edit){
  }
  if(!note.mark&&!note.question)buttons.append(action('Tarjeta',()=>comfortUI.createCard(note)))
  if(!note.quote&&!note.mark)buttons.append(action('Editar',()=>notebook(note)))
- buttons.append(action('Borrar',()=>dialog(el('h2','¿Borrar anotación?'),el('p',note.text),action('Cancelar',()=>notebook()),action('Borrar',()=>{
+ buttons.append(action('Borrar',()=>dialog({back:()=>notebook()},el('h2','¿Borrar anotación?'),el('p',note.text),action('Cancelar',()=>notebook()),action('Borrar',()=>{
  const old=active.notes;active.notes=old.filter(n=>n!==note);if(!save(active))active.notes=old;highlight();notebook()
  },'primary'))))
  if(note.topic)item.append(el('small',note.topic))
@@ -522,7 +549,7 @@ $('restore').onchange=async e=>{
 const prefs={layout:'auto',mode:'night',font:'serif',leading:1.8,original:false,...JSON.parse(localStorage.getItem('wr-options')||'{}')}
 const comfortUI=comfort({$,el,action,dialog,toast,read:()=>active,save,turn,notebook,books,view,modal,details,
  render:()=>{if(active){clearPages();show(active.page,active.offset)}},
- scanPage:()=>paint(book.doc,active.page,1500,true),
+ settings,scanPage:()=>paint(book.doc,active.page,1500,true),
  async openReference(b){
   const bytes=await disk.read(b.id)
   const src=b.type==='PDF'?await pdf(bytes):b.type==='EPUB'?epub(bytes):textBook(bytes,b.type)
@@ -539,8 +566,16 @@ function applyPrefs(){
 }
 applyPrefs()
 function settings(){
- dialog(el('h2',active?'Ajustes de lectura':'Apariencia'))
- if(!active)details.append(action('Perfiles, copias y WitchLink',device.menu))
+ dialog({page:true},el('h2',active?'Ajustes de lectura':'Apariencia'))
+ const group=(title)=>{const box=el('section','','settingsGroup');box.append(el('h3',title,'settingsHeading'));details.append(box);return box}
+ if(!active){
+  const account=group('Dispositivo')
+  const link=action('Perfiles, copias y WitchLink',device.menu,'menuRoute')
+  link.setAttribute('aria-label','Perfiles, copias y WitchLink');link.append(el('small','Perfil, privacidad, color de acento y transferencias'))
+  account.append(link)
+ }
+ const visual=group('Aspecto y página')
+
  if(active){
   const scale=el('div','','choice'),value=el('b')
   const adjust=delta=>{
@@ -553,10 +588,11 @@ function settings(){
   const minus=action('−',()=>adjust(-.15)),plus=action('+',()=>adjust(.15))
   minus.id='minus';plus.id='plus';minus.setAttribute('aria-label','Reducir');plus.setAttribute('aria-label','Ampliar')
   scale.append(minus,value,plus);adjust(0)
-  details.append(el('h3',book.doc?'Zoom':'Tamaño de letra'),scale)
+  visual.append(el('h4',book.doc?'Zoom':'Tamaño de letra'),scale)
  }
- function choices(label,field,options){
-  const row=el('div','','choice')
+ function choices(label,field,options,target=visual){
+  const row=el('div','',field==='mode'?'choice themeChoices':'choice')
+  row.setAttribute('role','group');row.setAttribute('aria-label',label)
   for(const [value,name] of options){
    const button=action(name,()=>{
     const position=active?.offset||0
@@ -567,20 +603,21 @@ function settings(){
     try{localStorage.setItem('wr-options',JSON.stringify(prefs))}catch{toast('No se pudo guardar el ajuste.')}
     row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
    })
-   button.setAttribute('aria-pressed',String(prefs[field]===value));row.append(button)
+   button.setAttribute('aria-label',name);button.setAttribute('aria-pressed',String(prefs[field]===value));if(field==='mode')button.dataset.preview=value;row.append(button)
   }
-  details.append(el('h3',label),row)
+  target.append(el('h4',label),row)
  }
  if(desktop)choices('Páginas en pantalla','layout',[['auto','Libro abierto'],['single','Una página']])
  choices('Tema','mode',[['day','Claro'],['warm','Sepia'],['night','Nocturno'],['amoled','AMOLED']])
  if(!active||book.doc)choices('Colores del PDF','original',[[false,'Según el tema'],[true,'Originales']])
  if(!active||!book.doc){
-  choices('Tipografía del EPUB','font',[['serif','Lora'],['sans','Sistema'],['dys','OpenDyslexic']])
-  choices('Márgenes','margin',[[3,'Estrechos'],[0,'Normales'],[11,'Amplios']])
-  choices('Interlineado del EPUB','leading',[[1.45,'Compacto'],[1.8,'Normal'],[2.15,'Amplio']])
+  const text=group('Tipografía y composición')
+  choices('Tipografía del EPUB','font',[['serif','Lora'],['sans','Sistema'],['dys','OpenDyslexic']],text)
+  choices('Márgenes','margin',[[3,'Estrechos'],[0,'Normales'],[11,'Amplios']],text)
+  choices('Interlineado del EPUB','leading',[[1.45,'Compacto'],[1.8,'Normal'],[2.15,'Amplio']],text)
  }
- comfortUI.actions(!!book?.doc)
- details.append(action('Listo',()=>modal.close(),'primary'))
+ comfortUI.actions(!!book?.doc,group(active?'Herramientas de lectura':'Pantalla y accesibilidad'))
+ details.append(action('Listo',()=>modal.close(),'primary menuDone'))
 }
 function updateBookmark(){
  const marked=active.notes.some(n=>n.mark&&n.page===active.page)
@@ -675,7 +712,7 @@ function findText(){
  input.type='search';input.placeholder='Palabra o frase';input.maxLength=150
  const form=el('form'),submit=action('Buscar',null,'primary')
  form.append(input,submit)
- dialog(el('h2','Buscar en el libro'),form,status,results)
+ dialog({page:true},el('h2','Buscar en el libro'),form,status,results)
  input.focus()
  let run=0
  form.onsubmit=async event=>{

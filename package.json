@@ -1,6 +1,6 @@
 {
   "name": "witchreader",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "WitchReader · Lector local para Android y Windows · Powered By The Covenant",
   "scripts": {
     "build": "node build.mjs",

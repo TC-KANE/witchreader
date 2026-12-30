@@ -145,11 +145,24 @@ export function witchLink(){
  let pc,expiry,epoch=0
  const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e}
  const dialog=el('dialog'),content=el('div'),status=el('p'),style=el('style')
- dialog.id='witchLink';dialog.setAttribute('aria-label','WitchLink')
+ dialog.id='witchLink';dialog.setAttribute('aria-labelledby','linkTitle')
+ const header=el('div');header.className='menuHeader'
+ const heading=el('h2');heading.id='linkTitle';heading.tabIndex=-1
+ const previous=el('button','←'),close=el('button','×')
+ previous.className=close.className='menuIcon';previous.setAttribute('aria-label','Volver a WitchLink');close.setAttribute('aria-label','Cerrar WitchLink')
+ previous.onclick=()=>{stop();home()};close.onclick=()=>dialog.close()
+ header.append(previous,heading,close)
+ const body=el('div');body.className='linkBody'
+
  status.setAttribute('role','status')
  style.textContent=`
- #witchLink{width:min(94vw,460px);max-height:88dvh;padding:22px;overflow:auto}
- #witchLink div{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+ #witchLink{width:min(94vw,560px);max-height:90dvh;padding:0;overflow:hidden;text-align:left}
+ #witchLink[open]{display:flex;flex-direction:column}
+ #witchLink .linkBody{min-height:0;overflow:auto;padding:18px;overscroll-behavior:contain}
+ #witchLink .linkBody div{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+ #witchLink .menuHeader{display:flex;flex:none}
+ #witchLink .menuIcon{width:44px;height:44px;min-height:44px;flex:none;border:0;background:transparent;padding:0;font-size:23px;color:var(--ink)}
+ @media(max-width:600px){#witchLink{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}}
  #witchLink h2,#witchLink p{margin:0}
  #witchLink h3{font-size:15px;margin:8px 0 0}
  #witchLink p{font-size:13px;line-height:1.55}
@@ -179,8 +192,10 @@ export function witchLink(){
  const back=button('Volver',()=>{stop();home()})
  const intro=(title,...items)=>{
   status.textContent=''
-  content.replaceChildren(el('h2',title),...items)
-  dialog.scrollTop=0
+  heading.textContent=title;previous.hidden=title==='WitchLink'
+  content.replaceChildren(...items)
+  body.scrollTop=0
+  if(dialog.open)heading.focus({preventScroll:true})
  }
  function field(label,code){
   const e=el('textarea')
@@ -328,7 +343,8 @@ export function witchLink(){
    ...(window.RTCPeerConnection?[el('h3','En la misma red Wi-Fi'),el('p','Intercambiá dos códigos por un medio privado. Vencen a los 5 minutos.'),button('Enviar por red local',()=>pair(true),true),button('Recibir por red local',()=>pair(false))]:[]),
    el('h3','Sin conexión'),button('Crear archivo cifrado',makeFile),button('Recibir archivo',openFile),...(window.showDirectoryPicker?[button('Carpeta compartida',folder)]:[]))
  }
- dialog.append(style,content,status,button('Cerrar WitchLink',()=>dialog.close()))
+ body.append(content,status);dialog.append(style,header,body)
+ dialog.oncancel=event=>{if(!previous.hidden){event.preventDefault();stop();home()}}
  dialog.onclose=()=>{stop();dialog.remove()}
  document.body.append(dialog)
  home();dialog.showModal()

@@ -42,7 +42,7 @@ export function extras({el,dialog,action,toast,backup,books,covers,active,openBo
   const options=Object.entries(profiles()).map(([id,text])=>{
    const b=action(text+(id===profile?' · Actual':''),()=>switchTo(id));b.disabled=id===profile;return b
   })
-  dialog(el('h2','Perfiles locales'),el('p','Cada perfil tiene su biblioteca y sus preferencias en este dispositivo.'),...options,name,action('Crear y cambiar',()=>{
+  dialog({page:true,back:menu},el('h2','Perfiles locales'),el('p','Cada perfil tiene su biblioteca y sus preferencias en este dispositivo.'),...options,name,action('Crear y cambiar',()=>{
    const text=name.value.trim()
    if(!text||Object.values(profiles()).some(v=>v.toLowerCase()===text.toLowerCase()))return toast('Elegí otro nombre.')
    switchTo(crypto.randomUUID(),text)
@@ -70,15 +70,17 @@ export function extras({el,dialog,action,toast,backup,books,covers,active,openBo
    }))
    actions.push(action('Quitar bloqueo',async()=>{if(await valid()){delete db.lockPIN;delete db.deviceLock;window.refreshReading?.();menu()}}))
   }
-  dialog(el('h2','Bloqueo del perfil'),el('p','Se pide al abrir o salir de la app. Protege el acceso en pantalla. Los archivos locales siguen sin cifrar. Guardá el PIN, no hay recuperación por correo.'),...(db.lockPIN?[old]:[]),pin,again,...actions,back())
+  dialog({page:true,back:menu},el('h2','Bloqueo del perfil'),el('p','Se pide al abrir o salir de la app. Protege el acceso en pantalla. Los archivos locales siguen sin cifrar. Guardá el PIN, no hay recuperación por correo.'),...(db.lockPIN?[old]:[]),pin,again,...actions,back())
  }
  async function copies(){
+  const origin=document.getElementById('modalTitle').textContent
   try{
    const rows=(await Promise.all(Array.from({length:7},(_,i)=>store(i)))).filter(Boolean).sort((a,b)=>b.at-a.at)
-   dialog(el('h2','Copias locales'),el('p','Se guarda una copia al día durante una semana mientras usás la app. Incluye progreso, notas y estadísticas. Los archivos se conservan por separado. Si desinstalás, se pierden las copias internas.'),
+   if(!document.getElementById('modal').open||document.getElementById('modalTitle').textContent!==origin)return
+   dialog({page:true,back:menu},el('h2','Copias locales'),el('p','Se guarda una copia al día durante una semana mientras usás la app. Incluye progreso, notas y estadísticas. Los archivos se conservan por separado. Si desinstalás, se pierden las copias internas.'),
     action('Automáticas · '+(db.autoCopy==='off'?'No':'Sí'),()=>{db.autoCopy=db.autoCopy==='off'?'on':'off';copies()}),
     action('Guardar ahora',async()=>{try{await snapshot(true);copies()}catch(e){toast(e.message)}}),action('Exportar JSON',backup),
-    ...rows.map(r=>action(new Date(r.at).toLocaleString('es-AR'),()=>dialog(el('h2','¿Recuperar esta copia?'),el('p','Reemplazará las notas, el progreso y las estadísticas actuales. Solo afecta a obras que siguen en tu biblioteca.'),action('Cancelar',copies),action('Recuperar',async()=>{
+    ...rows.map(r=>action(new Date(r.at).toLocaleString('es-AR'),()=>dialog({back:copies},el('h2','¿Recuperar esta copia?'),el('p','Reemplazará las notas, el progreso y las estadísticas actuales. Solo afecta a obras que siguen en tu biblioteca.'),action('Cancelar',copies),action('Recuperar',async()=>{
      const previous={}
      try{
       for(const [k,value] of Object.entries(r.records)){
@@ -104,15 +106,25 @@ export function extras({el,dialog,action,toast,backup,books,covers,active,openBo
  }
  function menu(){
   const row=el('div')
-  row.style.cssText='display:flex;gap:8px;justify-content:center;flex-wrap:wrap'
+  row.className='accentChoices'
   for(const [name,color] of Object.entries(colors)){
    const swatch=action('',()=>{db.ink=name;accent(name);menu()})
    swatch.title=name;swatch.setAttribute('aria-label',name);swatch.setAttribute('aria-pressed',String(name===(db.ink||'Carmesí')))
-   swatch.style.cssText='background:'+(color||'#ac2346')+';border-radius:50%;width:42px;height:42px;padding:0;margin:2px'
+   swatch.style.setProperty('--swatch',color||'#ac2346');swatch.className='accentChoice'
    if(name===(db.ink||'Carmesí'))swatch.textContent='✓'
    row.append(swatch)
   }
-  dialog(el('h2','Mi dispositivo'),el('h3','Color de acento'),row,action('Perfil · '+profiles()[profile],people),action('Bloqueo del perfil',lock),action('Copias automáticas',copies),action('WitchLink · Transferir',witchLink),action('Última versión en GitHub ↗',update),el('small','Versión instalada · '+pkg.version),el('small','Powered By The Covenant · WitchUI 4'),el('p','Ctrl + K para buscar · Ctrl + , para ajustes · F11 para pantalla completa en navegadores compatibles.'),action('Volver a ajustes',settings))
+  const group=(title,...items)=>{const section=el('section','','settingsGroup');section.append(el('h3',title,'settingsHeading'),...items);return section}
+  const route=(title,fn,hint)=>{const b=action(title,fn,'menuRoute');b.setAttribute('aria-label',title);b.append(el('small',hint));return b}
+  const identity=el('div','','deviceIdentity')
+  const avatar=el('div',(profiles()[profile]||'Perfil').trim().charAt(0).toUpperCase()||'P','deviceAvatar');avatar.setAttribute('aria-hidden','true')
+  const data=el('div');data.append(el('b',profiles()[profile]||'Perfil'),el('small','Perfil local · Actividad privada'));identity.append(avatar,data)
+  dialog({page:true,back:settings},el('h2','Mi dispositivo'),identity,
+   group('Personalización',el('h4','Color de acento'),row),
+   group('Cuenta y privacidad',route('Perfil · '+profiles()[profile],people,'Cambiar o crear un perfil'),route('Bloqueo del perfil',lock,'PIN y acceso al dispositivo')),
+   group('Biblioteca y transferencia',route('Copias automáticas',copies,'Respaldo de tus notas y avances'),route('WitchLink · Transferir',witchLink,'Combinar bibliotecas locales')),
+   group('Información',route('Última versión en GitHub ↗',update,'Comprobar actualizaciones'),el('small','Versión instalada · '+pkg.version),el('small','Powered By The Covenant · WitchUI 4')),
+   action('Volver a ajustes',settings,'menuDone'))
  }
  document.addEventListener('keydown',e=>{
   if(!e.ctrlKey||document.querySelector('dialog[open]'))return

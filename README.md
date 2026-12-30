@@ -6,6 +6,13 @@ Leé tus PDF y EPUB en Android y Windows. Retomá cada libro donde lo dejaste, g
 
 [Ver todas las versiones](https://github.com/TC-KANE/witchreader-downloads/releases)
 
+## Novedades de 1.7.2 · Menús WitchUI 4
+
+- Ajustes, biblioteca, cuaderno, ficha y búsqueda con cabecera fija, botones compactos de 44 px y contenido desplazable. En teléfonos, las pantallas extensas ocupan todo el espacio; las confirmaciones siguen siendo diálogos.
+- Ajustes agrupados por aspecto de página, tipografía y herramientas, con una vista previa para los cuatro temas. Menú del dispositivo con perfil horizontal, privacidad, personalización y copias.
+- Navegación de regreso desde submenús y tecla Escape o botón de Android; se conserva la lectura. El importador y los filtros tienen acciones de selección y confirmación más claras.
+- Transiciones breves y respeto de la preferencia de movimiento reducido. Se mantiene la biblioteca, el esquema de datos y el certificado de distribución.
+
 ## Novedades de 1.7.1 · WitchUI 4
 
 - Cabecera alineada con el buscador y el ancho de la biblioteca. Ajustes y Ayuda tienen controles táctiles uniformes; Organizar y Agregar ocupan únicamente el espacio que necesitan. Los títulos y filtros se adaptan al ancho disponible.

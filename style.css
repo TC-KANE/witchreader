@@ -457,3 +457,118 @@ main>.row #more{padding-inline:14px}
 @media(prefers-reduced-motion:reduce){
  [data-w4] *,[data-w4] *::before,[data-w4] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* WitchUI 4 · navigation surfaces.
+   Keep the header separate from content so close/back are always reachable. */
+[data-w4] #modal{
+ width:min(94vw,520px);max-width:100%;max-height:min(90dvh,780px);padding:0;
+ overflow:hidden;text-align:left;border:1px solid var(--border);border-radius:20px;
+}
+[data-w4] #modal[data-kind=page]{width:min(94vw,640px);height:min(86dvh,790px);max-height:94dvh}
+[data-w4] #modal[open]{display:flex;flex-direction:column}
+[data-w4] .menuHeader{
+ flex:0 0 auto;display:flex;align-items:center;gap:10px;
+ padding:9px 12px 9px 18px;min-height:60px;border-bottom:1px solid var(--border);
+ background:var(--panel);
+}
+[data-w4] .menuHeader h2{
+ flex:1;min-width:0;margin:0;font:700 clamp(16px,3.7vw,20px)/1.3 Montserrat,system-ui;
+ letter-spacing:-.035em;overflow-wrap:anywhere;outline:none;color:var(--ink);
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+[data-w4] :is(#close,#menuBack,#scanClose).menuIcon{
+ position:static;flex:none;display:grid;place-items:center;
+ width:44px;height:44px;min-height:44px;margin:0;padding:0;
+ border:1px solid transparent;background:transparent;color:var(--ink);border-radius:12px;
+}
+[data-w4] :is(#close,#menuBack,#scanClose).menuIcon .lucide{width:21px;height:21px;stroke-width:1.9}
+[data-w4] :is(#close,#menuBack,#scanClose).menuIcon:hover{background:var(--chosen);color:var(--pink);border-color:transparent}
+[data-w4] #modal .menuContent{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ padding:18px 20px max(20px,env(safe-area-inset-bottom));scrollbar-gutter:stable;
+}
+[data-w4] #modal .menuContent>p{margin:0 0 15px;line-height:1.65}
+[data-w4] #modal .menuContent>small{margin:0 0 10px}
+[data-w4] #modal .menuContent>button{margin-top:8px;min-height:46px}
+[data-w4] #modal .menuContent .cover{margin:0 auto 14px}
+[data-w4] #modal .menuContent>h3{margin:18px 0 8px}
+[data-w4] #modal .menuContent>aside{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px;margin-top:10px}
+[data-w4] #modal .menuContent>aside button{min-height:44px}
+[data-w4] #modal .settingsGroup{margin:0 0 16px;padding:13px;border:1px solid var(--border);border-radius:16px;background:var(--bg);min-width:0}
+[data-w4] #modal #details .settingsHeading{
+ margin:0 0 12px;font:700 12px/1.4 Montserrat,system-ui;color:var(--pink);letter-spacing:.01em;
+}
+[data-w4] #modal #details h4{font-size:13px;line-height:1.4;font-weight:700;margin:15px 0 8px;color:var(--ink)}
+[data-w4] #modal #details h4:first-of-type{margin-top:0}
+[data-w4] #modal #details .choice{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+[data-w4] #modal #details .choice button{
+ flex:1 1 72px;min-width:0;width:auto;min-height:44px;margin:0;
+ white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.3;padding:8px 6px;
+}
+[data-w4] #modal #details .choice b{text-align:center}
+[data-w4] #modal #details .themeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+[data-w4] #modal #details .themeChoices button{
+ display:flex;flex-direction:column;gap:7px;border:1px solid var(--border);padding:6px 3px 9px;
+ background:var(--panel);color:var(--ink);border-radius:11px;min-height:76px;font-size:11px;
+}
+[data-w4] #modal #details .themeChoices button::before{
+ content:'Aa';display:grid;place-items:center;width:100%;height:40px;border-radius:6px;
+ font:400 20px/1 Lora,Georgia,serif;background:var(--preview-bg);color:var(--preview-fg);
+}
+[data-w4] .themeChoices [data-preview=day]{--preview-bg:#f3f1eb;--preview-fg:#242222}
+[data-w4] .themeChoices [data-preview=warm]{--preview-bg:#e9d9ba;--preview-fg:#47321f}
+[data-w4] .themeChoices [data-preview=night]{--preview-bg:#252934;--preview-fg:#f2f4f7}
+[data-w4] .themeChoices [data-preview=amoled]{--preview-bg:#000;--preview-fg:#fff}
+[data-w4] #modal #details .themeChoices button[aria-pressed=true]{
+ background:var(--chosen);color:var(--pink);border:2px solid var(--pink);padding:5px 2px 8px;
+}
+[data-w4] #modal #details button.menuRoute{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;position:relative;
+ min-height:58px;margin:0 0 6px;padding:10px 33px 10px 12px;border-radius:11px;
+ background:var(--panel);text-align:left;line-height:1.4;font-size:13px;overflow-wrap:anywhere;
+}
+[data-w4] #modal #details button.menuRoute:last-child{margin-bottom:0}
+[data-w4] #modal #details button.menuRoute small{
+ margin:0;font-size:11px;line-height:1.45;font-weight:500;color:var(--muted);text-align:left;
+}
+[data-w4] #modal #details button.menuRoute::after{content:'';position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid var(--pink);border-top:2px solid var(--pink);transform:translateY(-50%) rotate(45deg)}
+[data-w4] #modal #details .menuToggle{
+ justify-content:space-between;text-align:left;background:var(--panel);color:var(--ink);border-color:var(--border);margin:6px 0 0;padding:10px 12px;
+}
+[data-w4] #modal #details .menuToggle[aria-pressed=true]{background:var(--chosen);color:var(--pink);border-color:var(--pink)}
+[data-w4] #modal #details .menuToggle::after{content:'○';font-size:20px;color:var(--muted)}
+[data-w4] #modal #details .menuToggle[aria-pressed=true]::after{content:'✓';color:var(--pink)}
+[data-w4] #modal #details .readingMenuTools{grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:8px;margin:0}
+[data-w4] #modal #details .readingMenuTools button{min-height:48px}
+[data-w4] #modal #details .menuDone{margin-top:4px}
+[data-w4] #modal #details .deviceIdentity{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+[data-w4] #modal #details .deviceIdentity>div:last-child{min-width:0;overflow-wrap:anywhere}
+[data-w4] #modal #details .deviceIdentity b{font-size:19px;line-height:1.35}
+[data-w4] #modal #details .deviceIdentity small{font-size:11px;color:var(--muted);margin:4px 0 0}
+[data-w4] #modal #details .deviceAvatar{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:var(--accent);color:white;font:400 27px Lora,Georgia,serif;flex:none}
+[data-w4] #modal #details .accentChoices{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+[data-w4] #modal #details .accentChoice{width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:2px solid transparent;background:var(--swatch);color:white}
+[data-w4] #modal #details .accentChoice[aria-pressed=true]{background:var(--swatch);border:2px solid var(--ink);outline:2px solid var(--swatch);outline-offset:2px;color:white}
+[data-w4] #modal #details .shelfOrder{width:100%;margin:0}
+[data-w4] #scanner .scanHeader{min-height:48px;border-bottom:1px solid var(--border);padding-bottom:8px}
+[data-w4] #scanner .scanHeader h2{font:700 18px/1.35 Montserrat,system-ui;letter-spacing:-.035em}
+[data-w4] #scanner .scanSources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100px,100%),1fr));gap:8px}
+[data-w4] #scanner .scanSources button{min-width:0;white-space:normal;padding:6px;min-height:44px;font-size:12px;line-height:1.35}
+[data-w4] #scanner .scanFooter{border-top:1px solid var(--border);padding-top:10px}
+[data-w4] #scanner .scanFooter button{min-height:44px}
+[data-w4] #reader>header button{width:44px;min-width:44px;height:44px;padding:0;border-radius:12px}
+[data-w4] #reader>header button .lucide{width:20px;height:20px}
+[data-w4] #reader>header{gap:4px;padding-inline:8px}
+@media(max-width:600px){
+ [data-w4] #modal[data-kind=page]{width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;border:0;border-radius:0}
+ [data-w4] #modal .menuHeader{padding-inline:12px 8px}
+ [data-w4] #modal .menuContent{padding:14px 14px max(20px,env(safe-area-inset-bottom));scrollbar-gutter:auto}
+ [data-w4] #modal #details .settingsGroup{padding:11px;margin-bottom:14px}
+ [data-w4] #modal #details .themeChoices{gap:5px}
+ [data-w4] #modal #details .themeChoices button{font-size:10px}
+ [data-w4] #scanner{width:100%;height:100dvh;max-height:100dvh;max-width:100%;margin:0;border:0;border-radius:0;padding:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ [data-w4] #modal[data-kind=page], [data-w4] #scanner{height:96dvh;max-height:96dvh}
+ [data-w4] #scanner #scanRows{min-height:50px}
+}

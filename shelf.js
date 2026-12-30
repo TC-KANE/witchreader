@@ -3,7 +3,7 @@ import * as disk from './storage'
 const collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'})
 const series=b=>b.series?.trim().normalize().toLowerCase()
 const compare=(a,b)=>(a.volume??Infinity)-(b.volume??Infinity)||collator.compare(a.title,b.title)
-export function shelfTools({$,el,dialog,action,books,save,covers,cover,preview,list,toast,openBook}){
+export function shelfTools({$,el,dialog,action,books,save,covers,cover,preview,list,toast,openBook,info}){
  const key='wr-shelf'
  const prefs={sort:'recent',stack:false,layout:'grid'}
  try{Object.assign(prefs,JSON.parse(localStorage.getItem(key)))}catch{}
@@ -29,7 +29,9 @@ export function shelfTools({$,el,dialog,action,books,save,covers,cover,preview,l
   }
   const pile=toggle('Agrupar sagas',prefs.stack),planned=toggle('Solo pendientes',pending)
   sort.className='shelfOrder'
-  dialog(el('h2','Organizar biblioteca'),el('h3','Ordenar por'),sort,el('h3','Vista'),layout,pile,planned,
+  const section=(title,...items)=>{const block=el('section','','settingsGroup');block.append(el('h3',title,'settingsHeading'),...items);return block}
+  pile.className=planned.className='menuToggle'
+  dialog({page:true},el('h2','Organizar biblioteca'),section('Ordenar por',sort),section('Vista de la biblioteca',layout),section('Filtros',pile,planned),
    action('Aplicar',()=>{
     prefs.sort=sort.value;prefs.layout=view;prefs.stack=pile.getAttribute('aria-pressed')==='true'
     pending=planned.getAttribute('aria-pressed')==='true'
@@ -98,7 +100,7 @@ export function shelfTools({$,el,dialog,action,books,save,covers,cover,preview,l
    }catch{apply.textContent='No se pudo guardar. Reintentar'}
    finally{apply.disabled=false}
   },'primary')
-  dialog(el('h2','Editar ficha'),original,input,choose,title,author,subject,apply)
+  dialog({page:true,back:()=>info(b)},el('h2','Editar ficha'),original,input,choose,title,author,subject,apply)
  }
  function actions(b){
   return [action(b.pending?'Quitar de pendientes':'Agregar a pendientes',()=>{

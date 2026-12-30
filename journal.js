@@ -9,7 +9,7 @@ export function saga(title){
 export function grouping(b){
  return {favorite:b.favorite===true,groups:Array.isArray(b.groups)?[...new Set(b.groups.map(clean).filter(Boolean))].slice(0,50):[],series:clean(b.series),volume:Number.isFinite(b.volume)?b.volume:null}
 }
-export function journal({el,action,dialog,list,save,books,visible,reading,active=()=>null,manga=false}){
+export function journal({el,action,dialog,list,save,books,visible,reading,active=()=>null,manga=false,info}){
  const key=manga?'wm-days':'wr-days'
  const days=JSON.parse(localStorage.getItem(key)||'{}')
  let last=Date.now(),touch=last,pending=0
@@ -95,7 +95,7 @@ export function journal({el,action,dialog,list,save,books,visible,reading,active
    num.placeholder='Orden';num.type='number';num.min=0;num.step='any';num.value=b.volume??''
    series.setAttribute('aria-label',series.placeholder)
    num.setAttribute('aria-label',num.placeholder)
-   dialog(el('h2','Saga y orden de lectura'),el('p',b.title),series,num,action('Guardar cambios',()=>{
+   dialog({back:info?()=>info(b):null},el('h2','Saga y orden de lectura'),el('p',b.title),series,num,action('Guardar cambios',()=>{
     if(!num.reportValidity())return
     const update={...b,series:clean(series.value),volume:num.value===''?null:num.valueAsNumber}
     if(save(update)){Object.assign(b,update);list();series.closest('dialog').close()}

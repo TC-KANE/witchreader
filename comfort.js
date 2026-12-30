@@ -1,7 +1,7 @@
 import {ocr} from './comfort-ocr'
 import {zipSync,strToU8} from 'fflate'
 
-export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,view,modal,details,render,scanPage,openReference}){
+export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,view,modal,details,render,scanPage,openReference,settings}){
  const native=window.ReaderComfort
  window.wrTurn=turn
  const style=el('style',`
@@ -93,18 +93,18 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
  window.speechSynthesis?.getVoices()
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopVoice()})
  const row=(...buttons)=>{const r=el('div','','toolsRow');r.append(...buttons);return r}
- function actions(isPdf){
+ function actions(isPdf,container=details){
   const b=read()
   const tools=row()
   if(b){
    const minutes=b.readSamples?Math.ceil((b.count-b.page)*b.readSeconds/b.readSamples/60):0
-   if(minutes>0)details.append(el('small','Tiempo restante estimado · '+minutes+' min'))
+   if(minutes>0)container.append(el('small','Tiempo restante estimado · '+minutes+' min'))
    const target=view.querySelector('.current')||view
    tools.append(action('Leer página en voz alta',()=>voice(target.innerText.trim())),action('Detener voz',stopVoice),action('Temporizador',clock),action('Herramientas de estudio',()=>study(isPdf)))
    if(!native&&innerWidth>=880&&books.size>1)tools.append(action(ref?'Cerrar segunda lectura':'Abrir otro documento',()=>ref?closeRef():chooseRef()))
   }
   tools.append(action('Pantalla y gestos',display))
-  details.append(tools)
+  tools.classList.add("readingMenuTools");container.append(tools)
  }
  function display(){
   const range=el('input'),label=el('h3')
@@ -116,7 +116,7 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
    const btn=action(title,()=>{prefs[field]=!prefs[field];btn.setAttribute('aria-pressed',String(prefs[field]));persist();apply(prefs)})
    btn.setAttribute('aria-pressed',String(!!prefs[field]));return btn
   }
-  dialog(el('h2','Pantalla y gestos'),label,range,toggle('edge','Deslizar en el borde izquierdo para ajustar el brillo'))
+  dialog({page:true,back:settings},el('h2','Pantalla y gestos'),label,range,toggle('edge','Deslizar en el borde izquierdo para ajustar el brillo'))
   if(native){
    const select=el('select')
    select.setAttribute('aria-label','Orientación')
@@ -130,7 +130,7 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
  function clock(){
   const duration=el('input')
   duration.type='number';duration.min=1;duration.max=180;duration.value=25;duration.setAttribute('aria-label','Minutos')
-  dialog(el('h2','Temporizador'),el('small',timer?'Quedan '+Math.ceil((deadline-Date.now())/60000)+' min':'¿Cuántos minutos querés leer?'),duration,action('Iniciar sesión',()=>{
+  dialog({page:true,back:settings},el('h2','Temporizador'),el('small',timer?'Quedan '+Math.ceil((deadline-Date.now())/60000)+' min':'¿Cuántos minutos querés leer?'),duration,action('Iniciar sesión',()=>{
    if(!duration.value||!duration.reportValidity())return
    clearTimeout(timer)
    deadline=Date.now()+duration.value*60000
@@ -141,7 +141,7 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
  }
  function study(pdf){
   const b=read()
-  dialog(el('h2','Estudio'),el('p',b.title),row(action('Crear tarjeta',()=>createCard()),action('Repasar',review),action('Cuaderno',()=>notebook()),action('Exportar apuntes',exportsMenu)))
+  dialog({page:true,back:settings},el('h2','Estudio'),el('p',b.title),row(action('Crear tarjeta',()=>createCard()),action('Repasar',review),action('Cuaderno',()=>notebook()),action('Exportar apuntes',exportsMenu)))
   if(pdf)details.append(row(action('Reconocer texto · OCR',recognize),action('Dibujar sobre PDF',draw)))
  }
  const pageRoot=()=>view.querySelector('.current')||view
@@ -149,13 +149,13 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
   const b=read(),canvas=pageRoot().querySelector('.paper canvas')
   if(!canvas)return
   const status=el('p','Reconociendo texto en español en este dispositivo…')
-  dialog(el('h2','OCR local'),status)
+  dialog({back:()=>study(true)},el('h2','OCR local'),status)
   try{
    const text=await ocr(canvas.width<1450?await scanPage():canvas)
    if(!text)throw Error()
    if(read()!==b||!status.isConnected||!modal.open)return
    const field=el('textarea');field.value=text;field.style.height='40vh';field.setAttribute('aria-label','Texto reconocido')
-   dialog(el('h2','Revisá el texto'),field,row(action('Escuchar',()=>voice(field.value)),action('Guardar nota',()=>{
+   dialog({page:true,back:()=>study(true)},el('h2','Revisá el texto'),field,row(action('Escuchar',()=>voice(field.value)),action('Guardar nota',()=>{
     if(field.value.trim()){const notes=[{text:field.value.trim(),page:b.page,offset:b.offset},...b.notes];if(save({...b,notes})){b.notes=notes;notebook()}}
    })))
   }catch{status.textContent='No se pudo reconocer el texto. Probá ampliar el PDF.'}
@@ -275,7 +275,7 @@ export function comfort({$,el,action,dialog,toast,read,save,turn,notebook,books,
  }
  addEventListener('resize',()=>{if(innerWidth<880)closeRef()})
  function chooseRef(){
-  dialog(el('h2','Lectura paralela'),el('small','La consulta del segundo libro no cambia su progreso.'))
+  dialog({page:true,back:settings},el('h2','Lectura paralela'),el('small','La consulta del segundo libro no cambia su progreso.'))
   for(const b of books.values())if(b!==read())details.append(action(b.title,async()=>{
    try{
     const data=await openReference(b)
