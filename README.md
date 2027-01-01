@@ -98,3 +98,7 @@ Se guardan hasta siete copias diarias locales de datos de lectura mientras usás
 WitchLink permite llevar los avances, las notas y los favoritos en un archivo cifrado. Conservá la clave por separado. Podés leer un QR desde una foto. En equipos compatibles podés intercambiar copias manualmente mediante una carpeta compartida. El enlace directo por Wi-Fi es experimental, necesita WebRTC y permiso de red. Verificá que los códigos coincidan en ambos dispositivos antes de enviar datos. Si la red impide la conexión, usá el archivo cifrado.
 
 En **Mi perfil** elegí una foto y revisá el recorte cuadrado antes de guardar. **Mi año de lectura** genera una imagen con estadísticas y un QR de descarga para Android. Podés compartirla con el enlace a la APK. El resumen omite tu nombre, tu foto y los títulos que leíste.
+
+## 1.7.4 · Iconos WitchUI 4
+
+Iconos unificados de Android y Windows: fondo grafito, escala óptica coherente, misma paleta y área segura adaptativa. Se conservan los identificadores de aplicación y el almacenamiento existente.
